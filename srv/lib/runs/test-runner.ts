@@ -4,7 +4,7 @@ import { BrokerRecord, currentJwt, loadBroker, needsPassword, needsUsername, res
 import { errMsg, httpError, masked, truncate, truncateBytes } from '../core/errors'
 import type { Publisher } from '../solace/session'
 import { connect } from '../solace/connector'
-import { buildSpec, loadTestCases, loadVariableScopes, scopeFor, TestCaseRecord, withGenerated } from './test-case-spec'
+import { buildSpec, loadRunTestCases, loadVariableScopes, scopeFor, TestCaseRecord, withGenerated, withPayload } from './test-case-spec'
 import { loadTree } from '../testcases/tree'
 import { TemplateError } from '../template/resolve'
 import { config } from '../core/config'
@@ -402,7 +402,8 @@ async function executeRun(runId: string, jwt: string | undefined, credentials: C
   const tcIds = [...new Set(pending.map((p) => p.testCase_ID))]
   const brokerIds = [...new Set(pending.map((p) => p.broker_ID))]
   const { testCases, vars } = await cds.db.tx(async () => ({
-    testCases: await loadTestCases(tcIds),
+    // large payloads are read when they are sent (memory)
+    testCases: await loadRunTestCases(tcIds),
     vars: await loadVariableScopes(brokerIds)
   }))
   const ctx: RunContext = {
@@ -509,7 +510,8 @@ async function noteConnection(brokerId: string, ok: boolean, message: string): P
 /** Resolves and publishes one message; stores the outcome. Resolves true when the broker accepted it. */
 async function sendOne(r: PendingResult, broker: BrokerRecord, publisher: Publisher, ctx: RunContext): Promise<boolean> {
   const { progress } = ctx
-  const tc = ctx.testCases.get(r.testCase_ID)
+  const kept = ctx.testCases.get(r.testCase_ID)
+  const tc = kept && (await cds.db.tx(() => withPayload(kept)))
   if (!tc) {
     await progress.finish(r, 'ERROR', { errorMessage: 'Test case was deleted' })
     return false

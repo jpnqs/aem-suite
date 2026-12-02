@@ -8,6 +8,8 @@ type Module = {
   name: string
   type: string
   path?: string
+  parameters?: { memory?: string }
+  properties?: Record<string, unknown>
   'build-parameters'?: { requires?: { name: string; artifacts?: string[] }[] }
 }
 
@@ -42,6 +44,20 @@ describe('mta.yaml', () => {
 
   it('has no html5 module without an app', () => {
     expect(html5.map((m) => m.path).filter((p) => !apps.some((a) => p === `app/${a.dir}`))).toEqual([])
+  })
+})
+
+describe('memory of the server (aem-suite-srv)', () => {
+  const srv = mta.modules.find((m) => m.name === 'aem-suite-srv')!
+
+  // payloads up to 10 MB, held live payloads (64 MB) and runs: 512 MB ended in "Exited with status 137 (out of memory)"
+  it('has 1 GB', () => {
+    expect(srv.parameters?.memory).toBe('1024M')
+  })
+
+  // the Node.js buildpack then sizes the heap to the container: Node collects garbage before Cloud Foundry kills it
+  it('lets the buildpack fit the Node.js heap to the container', () => {
+    expect(srv.properties?.OPTIMIZE_MEMORY).toBe(true)
   })
 })
 

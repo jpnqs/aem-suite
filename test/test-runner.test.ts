@@ -78,7 +78,7 @@ describe('test runner', () => {
   it('a test case deleted before the run executes ends as ERROR', async () => {
     const gone = await tc('gone', 'run/gone')
     // the run was created, but the test case is gone when the run loads it
-    const load = jest.spyOn(testCaseSpec, 'loadTestCases').mockResolvedValueOnce([])
+    const load = jest.spyOn(testCaseSpec, 'loadRunTestCases').mockResolvedValueOnce([])
     try {
       const runId = await run([gone.ID])
       expect((await resultsOf(runId))[0]).toMatchObject({ status: 'ERROR', errorMessage: 'Test case was deleted' })

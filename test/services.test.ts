@@ -333,7 +333,7 @@ describe('AEM test suite services', () => {
   })
 
   it('marks a run that crashed as FAILED, so it neither shows as running nor blocks run slots', async () => {
-    const crash = jest.spyOn(testCaseSpec, 'loadTestCases').mockRejectedValueOnce(new Error('database gone'))
+    const crash = jest.spyOn(testCaseSpec, 'loadRunTestCases').mockRejectedValueOnce(new Error('database gone'))
     try {
       const res = await runAndWait(POST, { testCaseIds: [testCase.ID], brokerIds: [goodBroker.ID] })
       expect(res.status).toBe(200)

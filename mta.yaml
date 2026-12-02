@@ -18,12 +18,17 @@ modules:
     parameters:
       # live subscriptions are held in memory -> keep a single instance (see README)
       instances: 1
-      memory: 512M
+      # payloads up to 10 MB, held live payloads and runs: 512M ended in "Exited with status 137 (out of memory)"
+      memory: 1024M
       disk-quota: 1024M
       buildpack: nodejs_buildpack
       # CAP's /health answers without login; a hanging process is restarted, not only a crashed one
       health-check-type: http
       health-check-http-endpoint: /health
+    properties:
+      # the Node.js buildpack sizes the heap (--max-old-space-size) to the container: Node collects garbage in time
+      # instead of growing until Cloud Foundry kills the process
+      OPTIMIZE_MEMORY: true
     build-parameters:
       builder: npm-ci
     provides:

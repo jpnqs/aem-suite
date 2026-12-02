@@ -1,5 +1,5 @@
 import type { BrokerRecord } from '../broker/resolve'
-import { TestCaseVariables, Variables, type TestCase, type TestCaseProperty, type TestCaseVariable } from '#cds-models/aem/suite'
+import { TestCases, TestCaseVariables, Variables, type TestCase, type TestCaseProperty, type TestCaseVariable } from '#cds-models/aem/suite'
 import type { PublishSpec } from '../solace/session'
 import type { TestField } from '../testcases/test-fields'
 import { TemplateResolver, TemplateScope, jsonError, TemplateError, generatedSlots } from '../template/resolve'
@@ -37,6 +37,37 @@ export async function loadTestCases(ids: string[]): Promise<TestCaseRecord[]> {
   // keep requested order
   const byId = new Map(rows.map((r) => [r.ID, r]))
   return ids.map((id) => byId.get(id)).filter((r): r is NodeRow => !!r)
+}
+
+/** Above this size a run does not keep a payload for its whole duration: it reads it when it sends it (withPayload). */
+export const RUN_KEPT_PAYLOAD_BYTES = 256 * 1024
+/** test cases loaded at a time - so only a few large payloads are in memory at once while a run starts */
+const RUN_LOAD_CHUNK = 5
+
+/**
+ * The test cases of a run, with their small payloads only: a large one is undefined (not loaded) and read when it is
+ * sent. A run of a folder with many 10 MB test cases (to several brokers in parallel) would otherwise hold all of them
+ * from the first message to the last.
+ */
+export async function loadRunTestCases(ids: string[]): Promise<TestCaseRecord[]> {
+  const kept: TestCaseRecord[] = []
+  for (let i = 0; i < ids.length; i += RUN_LOAD_CHUNK) {
+    for (const tc of await loadTestCases(ids.slice(i, i + RUN_LOAD_CHUNK))) {
+      if (tc.payload && Buffer.byteLength(tc.payload) > RUN_KEPT_PAYLOAD_BYTES) tc.payload = undefined
+      kept.push(tc)
+    }
+  }
+  return kept
+}
+
+/**
+ * The test case with its payload: as kept, or - a large one - read now (its current version). Undefined when the test
+ * case was deleted in the meantime.
+ */
+export async function withPayload(tc: TestCaseRecord): Promise<TestCaseRecord | undefined> {
+  if (tc.payload !== undefined) return tc
+  const row = (await SELECT.one.from(TestCases).columns('payload').where({ ID: tc.ID })) as { payload: string | null } | undefined
+  return row && { ...tc, payload: row.payload }
 }
 
 export interface VariableScopes {

@@ -15,6 +15,7 @@ Maintenance review (docs/maintenance-review.md): bugs, server-side rules, CI, si
 
 ### Fixes
 
+- **srv:** out-of-memory crashes (exit 137) - 1 GB and OPTIMIZE_MEMORY for aem-suite-srv, runs read large payloads when they send them, the live view also throttles by bytes (32 MB/s)
 - **subscribe:** large messages (8 MB) no longer break the live view - the browser gets a 512 KB preview with the real size, Save stores the full payload the server holds; Save works for messages above 100 KB
 - green verify again (user guide TOC, unused e2e argument) (496b982)
 - **runs:** a failed result write ends the run FAILED, long topics are cut (a8baccb)

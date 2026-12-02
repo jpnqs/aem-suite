@@ -1,4 +1,5 @@
 import cds from '@sap/cds'
+import { loadRunTestCases } from '../srv/lib/runs/test-case-spec'
 import { createActive, draft, fakeBroker, resetDatabase, runAndWait, startServer, users } from './helpers'
 
 // Test cases with large payloads (user feedback: an 8 MB SalesOrder message, downloaded from the live view as
@@ -60,6 +61,24 @@ describe('test cases with large payloads', () => {
     expect(result.status).toBe('PASSED')
     expect(Buffer.byteLength(result.resolvedPayload)).toBeLessThanOrEqual(MB + 100)
     expect(result.resolvedPayload).toMatch(/\[truncated\]$/)
+  })
+
+  it('sends several large test cases in full without holding their payloads for the whole run', async () => {
+    const payloads = [order(3 * MB), order(4 * MB), order(5 * MB)]
+    const ids: string[] = []
+    for (const [i, payload] of payloads.entries()) ids.push((await createActive(POST, 'test', 'TestCases', { name: `Big ${i}`, topic: `siec/orders/many/${i}`, payload })).ID)
+    const small = await createActive(POST, 'test', 'TestCases', { name: 'Small', topic: 'siec/orders/small', payload: '{"a":1}' })
+
+    // what a run keeps in memory: small payloads, not the large ones (they are read when they are sent)
+    const kept = await cds.db.tx(() => loadRunTestCases([...ids, small.ID]))
+    expect(kept.map((t) => t.payload ?? null)).toEqual([null, null, null, '{"a":1}'])
+
+    const before = published.length
+    const res = await runAndWait(POST, { testCaseIds: [...ids, small.ID], brokerIds: [brokerId] })
+    expect(res.status).toBe(200)
+    const sent = published.slice(before).map((p) => p.spec.payload)
+    expect(sent.map((p) => p.length)).toEqual([...payloads, '{"a":1}'].map((p) => p.length))
+    expect(sent.every((p, i) => p === [...payloads, '{"a":1}'][i])).toBe(true)
   })
 
   it('turns a saved 8 MB message into a test case', async () => {

@@ -39,6 +39,8 @@ interface Subscription {
   /** messages forwarded in the current one-second window (throttling) */
   windowStart: number
   windowCount: number
+  /** payload bytes forwarded in the current window */
+  windowBytes: number
   throttled: boolean
   session: SubscriberSession
   flow?: solace.MessageConsumer | solace.QueueBrowser
@@ -144,6 +146,7 @@ async function open(req: StartRequest, sources: string[]): Promise<string> {
     messageCount: 0,
     windowStart: Date.now(),
     windowCount: 0,
+    windowBytes: 0,
     throttled: false,
     session
   }
@@ -228,40 +231,36 @@ function consume(sub: Subscription, m: solace.Message) {
 
 /** `deferrable` (queue consumer): above the rate limit nothing is dropped, the caller tries again later. */
 function forward(sub: Subscription, m: solace.Message, deferrable = false): 'sent' | 'deferred' | 'dropped' {
-  const { maxMessagesPerSecond, maxPayloadBytes } = cfg()
+  const { maxMessagesPerSecond, maxBytesPerSecond, maxPayloadBytes } = cfg()
 
   const now = Date.now()
   if (now - sub.windowStart >= THROTTLE_WINDOW_MS) {
     if (sub.throttled) void status(sub, 'RESUMED', 'Message rate back to normal')
     sub.windowStart = now
     sub.windowCount = 0
+    sub.windowBytes = 0
     sub.throttled = false
   }
-  if (sub.windowCount >= maxMessagesPerSecond) {
-    if (!sub.throttled) {
-      sub.throttled = true
-      void status(
-        sub,
-        'THROTTLED',
-        deferrable ? `More than ${maxMessagesPerSecond} msg/s - consuming is slowed down` : `More than ${maxMessagesPerSecond} msg/s - not all messages are shown`
-      )
-    }
-    if (deferrable) return 'deferred'
-    sub.messageCount++
-    return 'dropped'
-  }
-  sub.windowCount++
-  sub.messageCount++
+  if (sub.windowCount >= maxMessagesPerSecond) return throttle(sub, deferrable, `${maxMessagesPerSecond} msg/s`)
 
   let msg
   try {
     msg = readMessage(m)
   } catch (e) {
     LOG.warn('Cannot read message', e)
+    sub.windowCount++
+    sub.messageCount++
     return 'dropped'
   }
+  const size = Buffer.byteLength(msg.payload)
+  // large messages in a burst would pile up in memory (held payloads, websocket buffers): a byte limit too. The first
+  // message of a second always goes through, so a single message larger than the limit is still shown.
+  if (sub.windowCount > 0 && sub.windowBytes + size > maxBytesPerSecond) return throttle(sub, deferrable, `${(maxBytesPerSecond / 1024 / 1024).toFixed(0)} MB/s`)
+  sub.windowCount++
+  sub.windowBytes += size
+  sub.messageCount++
+
   let payload = msg.payload
-  const size = Buffer.byteLength(payload)
   // a large payload would overload the websocket, the approuter and the browser: they get a preview only
   const truncated = size > maxPayloadBytes
   if (truncated) {
@@ -284,6 +283,17 @@ function forward(sub: Subscription, m: solace.Message, deferrable = false): 'sen
     seq: sub.messageCount
   })
   return 'sent'
+}
+
+/** Above a rate limit: a consumer waits (deferred), a topic subscription or browser skips the message (dropped). */
+function throttle(sub: Subscription, deferrable: boolean, limit: string): 'deferred' | 'dropped' {
+  if (!sub.throttled) {
+    sub.throttled = true
+    void status(sub, 'THROTTLED', deferrable ? `More than ${limit} - consuming is slowed down` : `More than ${limit} - not all messages are shown`)
+  }
+  if (deferrable) return 'deferred'
+  sub.messageCount++
+  return 'dropped'
 }
 
 function hold(sub: Subscription, seq: number, payload: string, bytes: number) {

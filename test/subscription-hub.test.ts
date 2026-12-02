@@ -99,6 +99,17 @@ describe('subscription hub (live view)', () => {
       expect(listSubscriptions('alice')[0].messageCount).toBe(5)
     }))
 
+  it('throttles by bytes too: a burst of large messages is not forwarded (memory, websocket)', async () =>
+    withAemSuiteConfig({ subscriptions: { maxBytesPerSecond: 10 } }, async () => {
+      const id = await start()
+      // the first message of a second always goes through, however large; the next ones only within the limit
+      for (const payload of ['123456', '123456', '1234']) sessions[0].deliver({ payload })
+      await settle()
+      expect(messagesOf(id).map((m) => m.data.payload)).toEqual(['123456', '1234'])
+      expect(statusOf(id)).toEqual([expect.objectContaining({ data: expect.objectContaining({ status: 'THROTTLED' }) })])
+      expect(listSubscriptions('alice')[0].messageCount).toBe(3)
+    }))
+
   it('browses a queue and consumes from a queue (acknowledging each message)', async () => {
     const s = sol()
     const browse = await start({ sourceType: 'QUEUE_BROWSE', queue: ' orders ' })

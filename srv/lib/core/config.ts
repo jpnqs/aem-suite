@@ -13,6 +13,8 @@ export interface AemSuiteConfig {
     consumeIdleTimeoutMs: number
     /** forwarding limit per subscription */
     maxMessagesPerSecond: number
+    /** the same in payload bytes (large messages in a burst) - the first message of a second always goes through */
+    maxBytesPerSecond: number
     /** payloads above this size reach the browser as a preview of this size (the websocket carries no more) */
     maxPayloadBytes: number
     /** full payloads of previewed messages held on the server for "Save" - all subscriptions together, oldest dropped first */
@@ -65,7 +67,7 @@ export interface AemSuiteConfig {
 
 export const DEFAULTS: AemSuiteConfig = {
   autoTestConnection: true,
-  subscriptions: { maxPerUser: 5, idleTimeoutMs: 5 * 60 * 1000, consumeIdleTimeoutMs: 150 * 1000, maxMessagesPerSecond: 100, maxPayloadBytes: 512 * 1024, maxHeldBytes: 64 * 1024 * 1024 },
+  subscriptions: { maxPerUser: 5, idleTimeoutMs: 5 * 60 * 1000, consumeIdleTimeoutMs: 150 * 1000, maxMessagesPerSecond: 100, maxBytesPerSecond: 32 * 1024 * 1024, maxPayloadBytes: 512 * 1024, maxHeldBytes: 64 * 1024 * 1024 },
   help: { file: 'docs/user-guide.md' },
   agent: { maxRunResults: 100, maxActiveRuns: 2, maxRunsPerHour: 30 },
   runs: { maxRepetitions: 1000, maxDelayMs: 60_000, maxResults: 5000, maxActivePerUser: 5, maxActive: 20, maxPayloadBytes: 10 * 1024 * 1024 },
