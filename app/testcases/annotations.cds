@@ -75,6 +75,8 @@ annotate service.TestCases with @(
     {Value: lastResult.message},
     {Value: lastResult.history}
   ]},
+  // test cases and folders: the broker Run starts on without asking (db.TestCases.defaultBroker)
+  UI.FieldGroup #Run: {Data: [{Value: defaultBroker_ID}]},
   // description: the documentation, custom section "documentation" (see manifest)
   UI.FieldGroup #Advanced: {Data: [
     {Value: deliveryMode},
@@ -143,6 +145,12 @@ annotate service.TestCases with @(
       ![@UI.Hidden]: (kind = 'FOLDER')
     },
     {
+      $Type : 'UI.ReferenceFacet',
+      ID    : 'RunSettings',
+      Target: '@UI.FieldGroup#Run',
+      Label : '{i18n>RunSettings}'
+    },
+    {
       $Type        : 'UI.CollectionFacet',
       ID           : 'AdvancedSection',
       Label        : '{i18n>Advanced}',
@@ -182,6 +190,24 @@ annotate service.TestCases with @(
                       $Type            : 'Common.ValueListParameterInOut',
                       LocalDataProperty: deliveryMode,
                       ValueListProperty: 'code'
+                    },
+                    {
+                      $Type            : 'Common.ValueListParameterDisplayOnly',
+                      ValueListProperty: 'name'
+                    }
+                  ]
+                };
+  // the active brokers (TestService.Brokers), shown by name
+  defaultBroker @Common.Text: defaultBroker.name
+                @Common.TextArrangement: #TextOnly
+                @Common.ValueListWithFixedValues
+                @Common.ValueList: {
+                  CollectionPath: 'Brokers',
+                  Parameters    : [
+                    {
+                      $Type            : 'Common.ValueListParameterInOut',
+                      LocalDataProperty: defaultBroker_ID,
+                      ValueListProperty: 'ID'
                     },
                     {
                       $Type            : 'Common.ValueListParameterDisplayOnly',

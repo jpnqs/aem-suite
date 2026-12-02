@@ -378,6 +378,22 @@ service TestService {
   action runTests(testCaseIds : many UUID not null, brokerIds : many UUID not null, credentials : many BrokerCredential, options : RunOptions) returns RunRef;
 
   /**
+   * The default broker of these test cases and folders (TestCases.defaultBroker, else the one of the nearest folder
+   * above) - null when they have different or none. The Run dialog starts on it without asking when `direct`.
+   * An action, not a function: the ids are a collection (reads nothing but changes nothing either).
+   */
+  action defaultBroker(testCaseIds : many UUID not null) returns DefaultBroker;
+
+  type DefaultBroker {
+    ID             : UUID;
+    name           : String(100);
+    credentialMode : String;
+    production     : Boolean;
+    /** needs no password (BTP destination) and is no production broker */
+    direct         : Boolean;
+  }
+
+  /**
    * Stops a running run: messages not sent yet are skipped (status SKIPPED). Allowed for the user who started the run
    * (and administrators).
    */

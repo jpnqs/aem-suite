@@ -7,7 +7,7 @@
     resizable="true"
     draggable="true">
     <content>
-      <VBox class="sapUiSmallMargin" visible="{= !${run>/runId} }">
+      <VBox class="sapUiSmallMargin" visible="{= !${run>/runId} &amp;&amp; !${run>/direct} }">
         <Text text="{i18n>run.selectTheBrokersToRunAgainst}" class="sapUiTinyMarginBottom" />
         <Link text="{i18n>run.howDoRunsWorkAndWhat}" press=".onHelp" class="sapUiSmallMarginBottom" />
         <SearchField
@@ -119,7 +119,14 @@
           visible="{= !!${run>/estimate} }"
           class="sapUiTinyMarginTop" />
       </VBox>
-      <VBox class="sapUiSmallMargin" visible="{= !!${run>/runId} }">
+      <VBox class="sapUiSmallMargin" visible="{= !!${run>/runId} || ${run>/direct} }">
+        <!-- started on the default broker of the test cases, without the broker selection -->
+        <MessageStrip
+          visible="{= !!${run>/directBroker} }"
+          text="{i18n>run.onDefaultBrokerBefore} {run>/directBroker}{i18n>run.onDefaultBrokerAfter}"
+          type="Information"
+          showIcon="true"
+          class="sapUiSmallMarginBottom" />
         <MessageStrip
           visible="{= ${run>/connectionLost} &amp;&amp; !${run>/finished} }"
           text="{i18n>run.liveProgressConnectionLostReconnectingMeanwhile}"

@@ -5,6 +5,7 @@ import { templateHints } from './lib/runs/template-hints'
 import { BrokerCredential, cancelRun, RunOptions, startRun, toCredentials } from './lib/runs/test-runner'
 import { STARTER_CORRELATION_ID, STARTER_PAYLOAD } from './lib/core/defaults'
 import { copyNodes } from './lib/testcases/copy-nodes'
+import { defaultBrokerOf } from './lib/testcases/default-broker'
 import { documentationFromHtml, renderDocumentation } from './lib/testcases/documentation'
 import { exportNodes, importNodes } from './lib/testcases/export-import'
 import { compareRuns } from './lib/runs/compare'
@@ -129,6 +130,8 @@ export default class TestService extends cds.ApplicationService {
       }
       return runFromUi(req, testCaseIds, brokerIds, credentials, options)
     })
+
+    this.on('defaultBroker', async (req) => defaultBrokerOf((req.data as { testCaseIds: string[] }).testCaseIds))
 
     this.on('cancelRun', async (req) => {
       const { runId } = req.data as { runId: string }

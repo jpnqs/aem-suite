@@ -197,6 +197,11 @@ entity TestCases : cuid, managed {
   /** correlation id template, e.g. {{uuid}} */
   correlationId  : String(200);
   ackTimeoutMs   : Integer default 5000 @assert.range: [100, 120000];
+  /**
+   * test cases and folders: Run starts on this broker without the broker selection, if it needs no password and is
+   * no production broker (lib/testcases/default-broker.ts). Empty = the one of the nearest folder above.
+   */
+  defaultBroker  : Association to Brokers;
   userProperties : Composition of many TestCaseProperties
                      on userProperties.testCase = $self;
   variables      : Composition of many TestCaseVariables
@@ -499,6 +504,7 @@ annotate TestCases with {
   correlationId @title: '{i18n>CorrelationID}'  @Common.QuickInfo: '{i18n>InfoSupportsTemplateVariablesInDoubleCur2}';
   tags          @title: '{i18n>Tags}'  @Common.QuickInfo: '{i18n>InfoTags}';
   ackTimeoutMs  @title: '{i18n>ACKTimeoutMs}';
+  defaultBroker @title: '{i18n>DefaultBroker}'  @Common.QuickInfo: '{i18n>InfoDefaultBroker}';
   createdBy     @title: '{i18n>CreatedBy}';
   modifiedAt    @title: '{i18n>ChangedAt}';
   modifiedBy    @title: '{i18n>ChangedBy}';

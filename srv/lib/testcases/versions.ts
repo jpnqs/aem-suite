@@ -23,11 +23,14 @@ interface Snapshot {
   variables: { name: string; value?: string | null }[]
 }
 
+/** the fields a version keeps: the user's fields and the default broker */
+const VERSIONED_FIELDS = [...Object.keys(TEST_FIELDS), 'defaultBroker_ID']
+
 async function snapshotOf(id: string): Promise<Snapshot | undefined> {
   const row = await selectNodeDeep(id)
   if (!row) return undefined
   return {
-    fields: Object.fromEntries(Object.keys(TEST_FIELDS).map((f) => [f, (row as Record<string, unknown>)[f] ?? null])),
+    fields: Object.fromEntries(VERSIONED_FIELDS.map((f) => [f, (row as Record<string, unknown>)[f] ?? null])),
     userProperties: (row.userProperties ?? []).map((p) => ({ name: p.name, type: p.type ?? null, value: p.value ?? null })).sort((a, b) => a.name.localeCompare(b.name)),
     variables: (row.variables ?? []).map((v) => ({ name: v.name, value: v.value ?? null })).sort((a, b) => a.name.localeCompare(b.name))
   }
@@ -40,7 +43,8 @@ const FIELD_LABELS: Record<string, string> = {
   correlationId: 'correlation ID',
   ackTimeoutMs: 'ACK timeout',
   timeToLiveMs: 'time to live',
-  dmqEligible: 'DMQ eligible'
+  dmqEligible: 'DMQ eligible',
+  defaultBroker_ID: 'default broker'
 }
 
 /** What differs between two snapshots: the names of the fields, "user properties", "variables". */

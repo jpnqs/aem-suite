@@ -70,6 +70,25 @@ interface RunLimits {
   maxResults: number;
 }
 
+/** The default broker of the test cases (TestService.defaultBroker). */
+interface DefaultBroker {
+  ID: string;
+  name: string;
+  /** Run starts on it without the broker selection */
+  direct: boolean;
+}
+
+interface RunOptions {
+  repetitions: number;
+  delayMs: number;
+  order: string;
+  stopOnFailure: boolean;
+  confirmProduction?: boolean;
+}
+
+/** A run on the default broker without the dialog's selection: once, without the remembered advanced settings. */
+const DIRECT_OPTIONS: RunOptions = { repetitions: 1, delayMs: 0, order: "ROUND", stopOnFailure: false };
+
 interface RunRow {
   status: string;
   totalCount: number;
@@ -94,14 +113,27 @@ function formatDuration(ms: number, t: Texts): string {
 }
 
 /**
- * Opens the broker selection dialog and runs the given test cases.
+ * Opens the broker selection dialog and runs the given test cases. When they have a default broker that needs no
+ * password and is no production broker, the run starts on it right away and the dialog opens with its progress;
+ * any other default broker is preselected.
  * `api` is the FE ExtensionAPI (this of a custom action handler).
  */
 function openRunDialog(api: ExtensionAPI, testCaseIds: string[], label: string): Promise<void> {
   const model = api.getModel() as ODataModel;
+  return Actions.invokeAction<DefaultBroker | null>(model, "/defaultBroker(...)", { testCaseIds })
+    .then((b) => (b && b.ID ? b : null))
+    .catch(() => null) // the broker selection then
+    .then((defaultBroker) => showRunDialog(api, testCaseIds, label, defaultBroker));
+}
+
+function showRunDialog(api: ExtensionAPI, testCaseIds: string[], label: string, defaultBroker: DefaultBroker | null): Promise<void> {
+  const model = api.getModel() as ODataModel;
   const t = textsOf(api);
   const state = new JSONModel({
     label: label,
+    /** the run starts on the default broker without the broker selection (the progress shows from the start) */
+    direct: !!defaultBroker?.direct,
+    directBroker: defaultBroker?.direct ? defaultBroker.name : "",
     credentials: [] as CredentialRow[],
     problems: [] as object[],
     runId: null as string | null,
@@ -342,7 +374,8 @@ function openRunDialog(api: ExtensionAPI, testCaseIds: string[], label: string):
         return;
       }
       preselected = true;
-      const last = Prefs.get<string[]>("lastBrokers", []);
+      // the default broker of the test cases, else the brokers of the last run
+      const last = defaultBroker ? [defaultBroker.ID] : Prefs.get<string[]>("lastBrokers", []);
       let hit = false;
       for (const item of items) {
         if (last.includes(item.getBindingContext()!.getProperty("ID") as string)) {
@@ -396,20 +429,19 @@ function openRunDialog(api: ExtensionAPI, testCaseIds: string[], label: string):
           actions: [t("run.sendToProduction"), MessageBox.Action.CANCEL],
           emphasizedAction: MessageBox.Action.CANCEL,
           onClose: (action: string | null) => {
-            if (action === t("run.sendToProduction")) start({ ...options, confirmProduction: true });
+            if (action === t("run.sendToProduction")) start(brokerIds, { ...options, confirmProduction: true });
           }
         });
         return;
       }
-      start(options);
+      start(brokerIds, options);
     },
     onClose(): void {
       dialog.close();
     }
   };
 
-  function start(options: { repetitions: number; delayMs: number; order: string; stopOnFailure: boolean; confirmProduction?: boolean }): void {
-      const brokerIds = selectedBrokers().map((c) => c.getProperty("ID") as string);
+  function start(brokerIds: string[], options: RunOptions): void {
       const credentials = state.getProperty("/credentials") as CredentialRow[];
       state.setProperty("/starting", true);
       Actions.invokeAction<{ runId: string; total: number }>(model, "/runTests(...)", {
@@ -431,7 +463,12 @@ function openRunDialog(api: ExtensionAPI, testCaseIds: string[], label: string):
           pollTimer = setInterval(() => void poll(id), POLL_MS);
           return socket.enter(id).then(() => poll(id));
         })
-        .catch((e) => MessageBox.error(errorText(e)))
+        .catch((e) => {
+          // a direct run that could not start: the broker selection (with the default broker selected)
+          state.setProperty("/direct", false);
+          state.setProperty("/directBroker", "");
+          MessageBox.error(errorText(e));
+        })
         .finally(() => state.setProperty("/starting", false));
   }
 
@@ -450,6 +487,9 @@ function openRunDialog(api: ExtensionAPI, testCaseIds: string[], label: string):
       dialog.destroy();
     });
     dialog.open();
+    if (defaultBroker?.direct) {
+      start([defaultBroker.ID], DIRECT_OPTIONS);
+    }
   });
 }
 
