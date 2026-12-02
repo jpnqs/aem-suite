@@ -4,8 +4,9 @@ using {aem.suite.api as api} from './common';
 /** Test case maintenance and execution. */
 @path    : '/odata/v4/test'
 @requires: 'Tester'
-// imports of whole test suites are sent as one request
-@cds.server.body_parser.limit: '5mb'
+// imports of whole test suites are sent as one request; a test case payload has up to 10 MB
+// (cds.aemSuite.runs.maxPayloadBytes), escaped in JSON it needs more
+@cds.server.body_parser.limit: '25mb'
 service TestService {
 
   // a node stays a folder or a test case

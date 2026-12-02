@@ -2,7 +2,7 @@ import cds from '@sap/cds'
 import type solace from 'solclientjs'
 import { config } from '../core/config'
 import { BrokerConnection, loadBroker, resolveConnection } from '../broker/resolve'
-import { errMsg, httpError } from '../core/errors'
+import { errMsg, httpError, truncateBytes } from '../core/errors'
 import { emitLive } from '../core/live'
 import { readMessage, SolaceSession, sol } from './session'
 
@@ -266,8 +266,7 @@ function forward(sub: Subscription, m: solace.Message, deferrable = false): 'sen
   const truncated = size > maxPayloadBytes
   if (truncated) {
     hold(sub, sub.messageCount, payload, size)
-    // cut at the byte limit; a multi-byte character split there becomes U+FFFD, so drop it
-    payload = Buffer.from(payload).subarray(0, maxPayloadBytes).toString('utf8').replace(/�$/, '') + '\n... [truncated]'
+    payload = truncateBytes(payload, maxPayloadBytes)
   }
 
   void emitLive('message', {

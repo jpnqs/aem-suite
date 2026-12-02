@@ -255,7 +255,7 @@ Open it, click **Edit**, change, click **Save** at the bottom. **Discard Draft**
 |---|---|---|
 | **Topic** | – (required) | where to publish. Variables yes, wildcards (`*`, `>`) no. One line: **Enter** adds nothing, **Tab** moves on. |
 | **Name** | the topic | your own name stays once you typed it |
-| **Payload** | a small sample | JSON editor: **Valid / Invalid JSON** status, **Format**, **(?)** lists all expressions. Placeholders may also stand outside strings: `"qty": {{qty}}` |
+| **Payload** | a small sample | JSON editor: **Valid / Invalid JSON** status, **Upload** (a JSON file replaces the payload, e.g. one from **Download JSON** in the Live Subscriber), **Format**, **(?)** lists all expressions. Up to 10 MB. Placeholders may also stand outside strings: `"qty": {{qty}}` |
 | **Documentation** | – | section **Documentation** (test cases and folders): what the test is for, with headings, lists, links and tables. Kept as Markdown – **Export as Markdown** saves it as a `.md` file named after the test case |
 | **Delivery Mode** | Persistent | **Persistent (Guaranteed)**: passes when the broker acknowledges. **Direct**: passes when sent. |
 | **Correlation ID** | `{{uuid}}` | set on the message |
@@ -348,7 +348,7 @@ PASSED means the broker **accepted** the message – not that a consumer process
 ![The Test Runs list](images/guides/results-2-list.png)
 
 - Click a **test case** or **broker** name to open it, the **run** to see all its results with the totals.
-- Click a row for the details: the **resolved payload** that was really sent (formatted, read-only), topic, correlation ID and the error text.
+- Click a row for the details: the **resolved payload** that was really sent (formatted, read-only; of a payload above 1 MB its first 1 MB), topic, correlation ID and the error text.
 
    ![The results of a run](images/guides/results-1-run.png)
 
@@ -388,7 +388,7 @@ PASSED means the broker **accepted** the message – not that a consumer process
 - Wildcards: `*` = one level, `>` = everything below, e.g. `shop/orders/>`.
 - Up to 5 subscriptions at a time. One ends by itself about 5 minutes after you close the page.
 - The list keeps the latest 500 messages; above 100 messages per second not all are shown.
-- Of a message above 512 KB you see its beginning only (the *Size* column shows the full size). **Save** and **Download JSON** still use the full message - soon after it arrived: the server holds large payloads for a limited time. **Copy Payload** copies the part shown. **Save as Test Case** works for payloads up to 1 MB (the limit of a test case).
+- Of a message above 512 KB you see its beginning only (the *Size* column shows the full size). **Save** and **Download JSON** still use the full message - soon after it arrived: the server holds large payloads for a limited time. **Copy Payload** copies the part shown. **Save as Test Case** works for payloads up to 10 MB (the limit of a test case).
 - Messages from a topic subscription arrive as *Direct*, even if they were published persistent.
 - **End-to-end check**: subscribe to your test topics, run your test cases in another tab and watch them arrive.
 

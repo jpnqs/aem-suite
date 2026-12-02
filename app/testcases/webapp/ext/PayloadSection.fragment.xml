@@ -17,6 +17,12 @@
         type="Transparent"
         press="handler.onHelp" />
       <Button
+        text="{i18n>payload.upload}"
+        icon="sap-icon://upload"
+        tooltip="{i18n>payload.uploadTooltip}"
+        enabled="{ui>/isEditable}"
+        press="handler.onUpload" />
+      <Button
         text="{i18n>payload.format}"
         icon="sap-icon://indent"
         enabled="{ui>/isEditable}"

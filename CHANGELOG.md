@@ -9,6 +9,7 @@ Maintenance review (docs/maintenance-review.md): bugs, server-side rules, CI, si
 
 ### Features
 
+- **testcases:** payloads up to 10 MB (was 1 MB) and an Upload button for a JSON file as payload; a run result keeps the first 1 MB of what it sent
 - **subscribe:** Download JSON saves the full payload of a JSON message as a file, also of a large one
 - **testcases:** optional default broker on test cases and folders - Run starts on it without the broker selection when it needs no password and is no production broker
 

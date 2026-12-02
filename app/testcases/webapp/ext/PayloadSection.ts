@@ -1,3 +1,4 @@
+import MessageBox from "sap/m/MessageBox";
 import MessageToast from "sap/m/MessageToast";
 import ResponsivePopover from "sap/m/ResponsivePopover";
 import List from "sap/m/List";
@@ -10,8 +11,11 @@ import Element from "sap/ui/core/Element";
 import View from "sap/ui/core/mvc/View";
 import JSONModel from "sap/ui/model/json/JSONModel";
 import Context from "sap/ui/model/odata/v4/Context";
+import ODataModel from "sap/ui/model/odata/v4/ODataModel";
 import { ValueState } from "sap/ui/core/library";
 import CodeEditor from "sap/ui/codeeditor/CodeEditor";
+import Actions from "com/aem/suite/testcases/shared/Actions";
+import Files from "com/aem/suite/testcases/shared/Files";
 import JsonTemplate from "./JsonTemplate";
 import TemplateCompleter from "./TemplateCompleter";
 import { textsOf } from "./i18n";
@@ -103,6 +107,10 @@ function status(text: string | null | undefined, texts?: StatusTexts, contentTyp
   };
 }
 
+function megabytes(bytes: number): string {
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+
 /**
  * The payload the status is about: what is being typed (aem>/typedPayload, set while typing - the payload binding
  * is only updated when the editor loses the focus), else the bound payload.
@@ -137,6 +145,34 @@ export default {
   onHelp(event: Event): void {
     const source = event.getSource() as Control;
     getHelpPopover(source).openBy(source);
+  },
+
+  /**
+   * Replaces the payload by the text of a JSON file (e.g. "Download JSON" of the Live Subscriber) - no copy and paste
+   * of large payloads. A file above the server's limit (TestService.runLimits) is refused here, before it is sent.
+   */
+  async onUpload(event: Event): Promise<void> {
+    const button = event.getSource() as Control;
+    const ctx = button.getBindingContext() as Context | undefined;
+    const aem = button.getModel("aem") as JSONModel;
+    const t = textsOf(button);
+    if (!ctx) return;
+    const file = await Files.pickJsonFile();
+    if (!file) return;
+    try {
+      const limits = (ctx.getModel() as ODataModel).bindContext("/runLimits()");
+      const { maxPayloadBytes } = (await limits.requestObject().finally(() => limits.destroy())) as { maxPayloadBytes: number };
+      const bytes = new Blob([file.text]).size;
+      if (bytes > maxPayloadBytes) {
+        MessageBox.error(t("payload.uploadTooLarge", [file.name, megabytes(bytes), megabytes(maxPayloadBytes)]));
+        return;
+      }
+      await ctx.setProperty("payload", file.text);
+      aem.setProperty("/typedPayload", file.text);
+      MessageToast.show(t("payload.uploaded", [file.name, megabytes(bytes)]));
+    } catch (e) {
+      MessageBox.error(Actions.errorText(e));
+    }
   },
 
   /** Formats the payload in the binding context of the page (the editor follows the binding). */

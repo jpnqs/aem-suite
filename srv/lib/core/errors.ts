@@ -23,6 +23,13 @@ export function truncate(s: string, max: number): string {
   return s.length > max ? s.slice(0, max - 3) + '...' : s
 }
 
+/** Cuts a payload to its first `maxBytes` (UTF-8), marking the cut with "... [truncated]"; shorter ones stay as they are. */
+export function truncateBytes(s: string, maxBytes: number): string {
+  if (Buffer.byteLength(s) <= maxBytes) return s
+  // a multi-byte character split at the limit becomes U+FFFD: drop it
+  return Buffer.from(s).subarray(0, maxBytes).toString('utf8').replace(/�$/, '') + '\n... [truncated]'
+}
+
 /** The text with every occurrence of the secret replaced by *** (secrets of fewer than 3 characters are not searched). */
 export function masked(text: string, secret?: string | null): string {
   return secret && secret.length >= 3 ? text.split(secret).join('***') : text
