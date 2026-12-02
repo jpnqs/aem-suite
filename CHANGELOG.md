@@ -7,6 +7,10 @@ Set a new version with `node scripts/set-version.js <version>` and move the entr
 
 Maintenance review (docs/maintenance-review.md): bugs, server-side rules, CI, single sources of truth, tests and refactorings.
 
+### Features
+
+- **testcases:** optional default broker on test cases and folders - Run starts on it without the broker selection when it needs no password and is no production broker
+
 ### Fixes
 
 - green verify again (user guide TOC, unused e2e argument) (496b982)

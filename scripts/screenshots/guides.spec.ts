@@ -1,5 +1,6 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import path from 'node:path'
+import { PING_ID } from '../../e2e/launchpad'
 
 /**
  * The pictures of the step-by-step parts of the user guide (docs/user-guide.md): the spec walks the steps of each
@@ -203,6 +204,29 @@ test('guide: run a test and read the result', async ({ page }) => {
   await expect(page.getByText('Order created').first()).toBeVisible()
   await page.waitForTimeout(1500)
   await shot(page, 'results-2-list')
+})
+
+test('guide: the default broker of a test case', async ({ page }) => {
+  await open(page, `AEMSuiteTestCases-manage&/TestCases(ID=${PING_ID},IsActiveEntity=true)`)
+  await expect(page.getByText('Valid JSON').first()).toBeVisible()
+  await button(page, 'Edit').click()
+  await expect(page.getByRole('button', { name: 'Format' })).toBeEnabled()
+  await settle(page)
+  // the section Run: pick the broker (the draft is discarded when the page is left)
+  const broker = field(page, 'Default Broker')
+  await broker.scrollIntoViewIfNeeded()
+  await broker.click()
+  await broker.press('Alt+ArrowDown')
+  // the list of the brokers opens as a table of values
+  await page.getByRole('dialog', { name: 'Available Values' }).getByRole('gridcell', { name: 'local-docker', exact: true }).click()
+  await page.waitForTimeout(800)
+  await shot(page, 'run-4-default-broker', broker)
+
+  // leave no draft behind: the other pictures edit this test case too
+  await button(page, 'Discard Draft').click()
+  await page.getByRole('button', { name: /Discard all changes/ }).click()
+  await settle(page)
+  await expect(button(page, 'Edit')).toBeVisible()
 })
 
 test('guide: live subscriber setups', async ({ page }) => {

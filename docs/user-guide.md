@@ -20,6 +20,7 @@ Every chapter starts with the clicks, step by step (the element to click is fram
   - [Versions](#versions)
   - [Tags and editing many test cases at once](#tags-and-editing-many-test-cases-at-once)
 - [6. Run tests](#6-run-tests)
+  - [Default broker](#default-broker)
   - [Advanced settings](#advanced-settings)
   - [What do the results mean?](#what-do-the-results-mean)
 - [7. Check results](#7-check-results)
@@ -261,6 +262,7 @@ Open it, click **Edit**, change, click **Save** at the bottom. **Discard Draft**
 | **Content Type** | `application/json` | empty = detected from the payload |
 | **ACK Timeout (ms)** | 5000 | how long to wait for the acknowledgement |
 | **Time to Live (ms)**, **Priority**, **DMQ Eligible** | empty | empty = no expiry / broker default |
+| **Default Broker** | – | section **Run** (test cases and folders): the broker **Run** starts on without asking – see [Default broker](#default-broker) |
 | **User Properties** | – | name, type and value of SMF user properties; values may use variables; an empty type is detected (`42` Integer, `true` Boolean, else String) |
 | **Variables** | – | values for this test case only – they win over all others |
 | **Tags** | – | words to find and run test cases by, e.g. `smoke`, `regression` (test cases and folders). Type a word and press Enter, a comma or a blank: it becomes a colored pill; × removes it. Tags already in use are suggested while typing, and the value help icon lists them all (with how many test cases use each) to tick. Stored in lower case; one word each (letters, digits, `.` `_` `-`) |
@@ -286,7 +288,7 @@ Every save keeps a **version** (section *Versions* at the bottom of the page): w
 
    ![Rows selected, the Run button](images/guides/run-1-select.png)
 
-2. Tick the **brokers** (those of your last run are preselected; type in the search field to find one). The icon shows how a broker logs in: **cloud** = BTP destination, nothing to enter; **key** = direct, enter the **password** (and username if asked) – for this run only.
+2. Tick the **brokers** (the default broker of the test cases, else those of your last run, are preselected; type in the search field to find one). If the test cases have a usable [default broker](#default-broker), this step is skipped: the run starts at once. The icon shows how a broker logs in: **cloud** = BTP destination, nothing to enter; **key** = direct, enter the **password** (and username if asked) – for this run only.
 3. Optional: open **Advanced settings** (see below). Click **Run**.
 
    ![The run dialog with the advanced settings open](images/guides/run-2-dialog.png)
@@ -296,6 +298,20 @@ Every save keeps a **version** (section *Versions* at the bottom of the page): w
    ![A finished run (here without a reachable broker, so every message ended with an error)](images/guides/run-3-finished.png)
 
 You can close the dialog at any time – the run goes on. **Stop run** ends it early. The run's page in **Test Runs** follows a run in progress by itself (it reads the results again every few seconds) and has **Stop Run** in its header as long as the run is running, so you can stop it from there too.
+
+### Default broker
+
+If you always run a test case (or a whole folder) on the same broker, give it a **Default Broker**: open it, **Edit**, choose the broker in the section **Run**, **Save**. A test case without its own default broker uses the one of the nearest folder above it, so one setting on a folder covers everything below.
+
+![The section Run with the default broker of a test case](images/guides/run-4-default-broker.png)
+
+When you click **Run…**:
+
+- **The run starts at once, without the broker list,** if all selected test cases (a folder stands for those inside it) have the same default broker and that broker is active, is a **BTP destination** (nothing to enter) and is **not a production broker**. The dialog opens directly with the progress and says which broker it used. The run is sent once, without the repetitions, pause and order of your last run.
+- **The broker list opens as before,** with the default broker already ticked, if that broker needs a password (direct) or is a production broker – a password or a confirmation is always asked for.
+- **The broker list opens as before** if the selected test cases have different default brokers or none, or the broker is no longer active.
+
+To choose other brokers for a single run, clear **Default Broker** on the test case or its folder (or select test cases with different ones).
 
 ### Advanced settings
 
