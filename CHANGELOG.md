@@ -9,6 +9,7 @@ Maintenance review (docs/maintenance-review.md): bugs, server-side rules, CI, si
 
 ### Features
 
+- **subscribe:** Download JSON saves the full payload of a JSON message as a file, also of a large one
 - **testcases:** optional default broker on test cases and folders - Run starts on it without the broker selection when it needs no password and is no production broker
 
 ### Fixes

@@ -23,6 +23,8 @@ interface ReceivedMessage {
   receivedAt?: string | null
 }
 
+const NOT_HELD = 'The full payload of this message is no longer held on the server (newer large messages took its place, or the server restarted)'
+
 export default class SubscribeService extends cds.ApplicationService {
   async init() {
     const { ReceivedMessages, SubscriberPresets } = this.entities
@@ -93,12 +95,17 @@ export default class SubscribeService extends cds.ApplicationService {
     this.on('saveFullMessage', async (req) => {
       const { subscriptionId, seq, ...message } = req.data as { subscriptionId: string; seq: number } & Record<string, unknown>
       const payload = heldPayload(subscriptionId, seq, req.user.id)
-      if (payload === undefined)
-        return req.reject(410, 'The full payload of this message is no longer held on the server (newer large messages took its place, or the server restarted) - only its preview could be saved')
+      if (payload === undefined) return req.reject(410, NOT_HELD)
       // through CREATE, so the same checks and defaults apply as to any saved message
       const ID = cds.utils.uuid()
       await this.create(ReceivedMessages).entries({ ...message, ID, payload })
       return { ID }
+    })
+
+    this.on('fullPayload', (req) => {
+      const { subscriptionId, seq } = req.data as { subscriptionId: string; seq: number }
+      const payload = heldPayload(subscriptionId, seq, req.user.id)
+      return payload === undefined ? req.reject(410, NOT_HELD) : payload
     })
 
     // same rules and placement as a test case created in the UI or by an agent

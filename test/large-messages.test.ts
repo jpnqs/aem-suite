@@ -7,7 +7,7 @@ import { createActive, resetDatabase, startServer, users, withAemSuiteConfig } f
 // websocket handshake failed with 502/503 while the server restarted). The browser gets a preview of a large
 // payload only; the server holds the full payload for a while, and "Save" stores the full message from there.
 
-const { POST } = startServer()
+const { GET, POST } = startServer()
 const { admin, tester } = users
 const MB = 1024 * 1024
 const PREVIEW = 512 * 1024
@@ -133,4 +133,28 @@ describe('large messages in the live subscriber', () => {
       expect(kept.status).toBe(200)
       expect((await stored(kept.data.ID)).payload).toHaveLength(order(2 * 1024).length)
     }))
+
+  describe('"Download JSON": the full payload of a previewed message', () => {
+    const fullPayload = (subscriptionId: string, seq: number, auth: object = tester) =>
+      GET(`/odata/v4/subscribe/fullPayload(subscriptionId=${subscriptionId},seq=${seq})`, auth)
+
+    it('returns the full 8 MB payload to the owner of the subscription', async () => {
+      const subscriptionId = await start()
+      const full = order(8 * MB)
+      await deliver(full)
+      const res = await fullPayload(subscriptionId, 1)
+      expect(res.status).toBe(200)
+      expect(res.data.value === full).toBe(true)
+    })
+
+    it('refuses other users, and says so when the payload is no longer held', async () =>
+      withAemSuiteConfig({ subscriptions: { maxPayloadBytes: 1024, maxHeldBytes: 3 * 1024 } }, async () => {
+        const subscriptionId = await start()
+        for (let i = 0; i < 2; i++) await deliver(order(2 * 1024))
+        expect((await fullPayload(subscriptionId, 2, admin)).status).toBe(403)
+        const gone = await fullPayload(subscriptionId, 1)
+        expect(gone.status).toBe(410)
+        expect(gone.data.error.message).toMatch(/no longer held/)
+      }))
+  })
 })

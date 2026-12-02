@@ -174,6 +174,9 @@ service SubscribeService {
     ID : UUID;
   }
 
+  /** "Download JSON" of a message the live view shows a preview of: the full payload the server holds (410 when no longer held). */
+  function fullPayload(subscriptionId : UUID not null, seq : Integer not null) returns LargeString;
+
   /** The user's subscriptions (read only - does not keep them alive). */
   function activeSubscriptions()        returns many SubscriptionInfo;
 

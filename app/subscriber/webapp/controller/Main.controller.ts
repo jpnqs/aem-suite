@@ -17,6 +17,7 @@ import ColumnListItem from "sap/m/ColumnListItem";
 import { SearchField$LiveChangeEvent } from "sap/m/SearchField";
 import { ListBase$DeleteEvent, ListBase$SelectionChangeEvent } from "sap/m/ListBase";
 import Actions from "com/aem/suite/subscriber/shared/Actions";
+import Files from "com/aem/suite/subscriber/shared/Files";
 import Help from "com/aem/suite/subscriber/shared/Help";
 import LiveSocket from "com/aem/suite/subscriber/shared/LiveSocket";
 import Navigation from "com/aem/suite/subscriber/shared/Navigation";
@@ -112,6 +113,8 @@ interface SelectedMessage extends LiveMessage {
   propertyCount: number;
   receivedLocal: string;
   editorType: string;
+  /** JSON payload (by content type or content): "Download JSON" is offered */
+  isJson: boolean;
 }
 
 /**
@@ -612,6 +615,8 @@ export default class Main extends Controller {
       ...msg,
       prettyPayload: json !== undefined ? JSON.stringify(json, null, 2) : msg.payload,
       editorType: json !== undefined ? "json" : "text",
+      // a preview does not parse: its content type or first character tells
+      isJson: json !== undefined || /json/i.test(msg.contentType ?? "") || (!!msg.truncated && /^\s*[[{]/.test(msg.payload)),
       prettyProperties: JSON.stringify(properties, null, 2),
       propertyCount: Object.keys(properties).length,
       receivedLocal: new Date(msg.receivedAt).toLocaleString()
@@ -619,6 +624,20 @@ export default class Main extends Controller {
   }
 
   // ---------------------------------------------------------------- actions on a message
+
+  /** Saves the payload as a .json file - of a preview the full payload, which the server holds. */
+  public async onDownload(): Promise<void> {
+    const sel = this.state.getProperty("/selected") as SelectedMessage | null;
+    if (!sel) return;
+    try {
+      const text = sel.truncated
+        ? (await invokeAction<{ value: string }>(this.odata(), "/fullPayload(...)", { subscriptionId: sel.origin.subscriptionId, seq: sel.seq })).value
+        : sel.payload;
+      Files.download(`${sel.topic.replace(/[^\w.-]+/g, "_") || "payload"}.json`, text);
+    } catch (e) {
+      MessageBox.error(errorText(e));
+    }
+  }
 
   public async onCopy(): Promise<void> {
     const sel = this.state.getProperty("/selected") as SelectedMessage | null;

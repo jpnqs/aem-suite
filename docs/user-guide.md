@@ -379,6 +379,7 @@ PASSED means the broker **accepted** the message – not that a consumer process
 | **Pause** / **Clear** | stop updating the list / empty it |
 | Filter field | filter by topic or payload text |
 | **Copy Payload** | copy the payload of the selected message |
+| **Download JSON** | save the full payload of a JSON message as a `.json` file - of a large message too |
 | **Save** / **Save as Test Case** | keep the message in *Saved Messages* / and create a test case from it |
 | **Active Subscriptions** | your running subscriptions; stop forgotten ones |
 
@@ -387,7 +388,7 @@ PASSED means the broker **accepted** the message – not that a consumer process
 - Wildcards: `*` = one level, `>` = everything below, e.g. `shop/orders/>`.
 - Up to 5 subscriptions at a time. One ends by itself about 5 minutes after you close the page.
 - The list keeps the latest 500 messages; above 100 messages per second not all are shown.
-- Of a message above 512 KB you see its beginning only (the *Size* column shows the full size). **Save** still stores the full message - soon after it arrived: the server holds large payloads for a limited time. **Copy Payload** copies the part shown. **Save as Test Case** works for payloads up to 1 MB (the limit of a test case).
+- Of a message above 512 KB you see its beginning only (the *Size* column shows the full size). **Save** and **Download JSON** still use the full message - soon after it arrived: the server holds large payloads for a limited time. **Copy Payload** copies the part shown. **Save as Test Case** works for payloads up to 1 MB (the limit of a test case).
 - Messages from a topic subscription arrive as *Direct*, even if they were published persistent.
 - **End-to-end check**: subscribe to your test topics, run your test cases in another tab and watch them arrive.
 

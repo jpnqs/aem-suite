@@ -194,6 +194,7 @@ The rules of saving a number range or a broker live in `srv/lib/config/checks.ts
 | `heartbeat(subscriptionId)` | **Heartbeat** of the page that started the subscription: keeps this one subscription alive; `active = false` if it ended on the server. |
 | `activeSubscriptions()` | Own subscriptions (read only). |
 | `saveFullMessage(subscriptionId, seq, ...)` | **Save** of a message the live view shows a preview of (`truncated`): stores the full payload the server holds for it, with the given fields, through CREATE of `ReceivedMessages`. Owner of the subscription only (403); 410 when the payload is no longer held. |
+| `fullPayload(subscriptionId, seq)` | **Download JSON** of a previewed message: the full payload the server holds. Same rules as `saveFullMessage` (owner only, 410). |
 | `SubscriberPresets` | The user's saved subscriber setups. `@restrict` to `createdBy = $user` (a user sees and changes only their own); a `before` handler checks the name (required, unique per user), source type and the topic list. |
 | `ReceivedMessages` | Saved messages (no update). Testers read all and delete only their own, administrators delete any. Action `createTestCase()` creates a test case from a message (pretty-printed JSON payload, property types inferred). |
 | `Brokers` | Active brokers (incl. `credentialMode`, `username`). |
