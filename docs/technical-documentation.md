@@ -193,6 +193,7 @@ The rules of saving a number range or a broker live in `srv/lib/config/checks.ts
 | `stop(subscriptionId)` | Closes the subscription (owner only). |
 | `heartbeat(subscriptionId)` | **Heartbeat** of the page that started the subscription: keeps this one subscription alive; `active = false` if it ended on the server. |
 | `activeSubscriptions()` | Own subscriptions (read only). |
+| `saveFullMessage(subscriptionId, seq, ...)` | **Save** of a message the live view shows a preview of (`truncated`): stores the full payload the server holds for it, with the given fields, through CREATE of `ReceivedMessages`. Owner of the subscription only (403); 410 when the payload is no longer held. |
 | `SubscriberPresets` | The user's saved subscriber setups. `@restrict` to `createdBy = $user` (a user sees and changes only their own); a `before` handler checks the name (required, unique per user), source type and the topic list. |
 | `ReceivedMessages` | Saved messages (no update). Testers read all and delete only their own, administrators delete any. Action `createTestCase()` creates a test case from a message (pretty-printed JSON payload, property types inferred). |
 | `Brokers` | Active brokers (incl. `credentialMode`, `username`). |
@@ -416,7 +417,7 @@ In-memory tree over `TestCases` (`ID`, `parent_ID`, `kind`, `name`, `sortOrder`)
 
 ### 7.8 `solace/subscription-hub.ts`
 
-In-memory registry of live subscriptions (one session each). Limits (configurable, section 10): 5 per user, 100 forwarded messages/s per subscription (excess is counted but not forwarded; THROTTLED/RESUMED events), payloads > 512 KB truncated in the live view. A sweeper closes subscriptions without heartbeat for 5 minutes (the page that started a subscription calls `heartbeat` for it every 60 s; another open tab does not keep it alive) – messages do not count as activity, so subscriptions of closed browser tabs end. All subscriptions are closed on server shutdown.
+In-memory registry of live subscriptions (one session each). Limits (configurable, section 10): 5 per user, 100 forwarded messages/s per subscription (excess is counted but not forwarded; THROTTLED/RESUMED events), payloads > 512 KB reach the browser as a preview (their first 512 KB, `truncated`, `size` = full size) - an 8 MB message pushed whole over the websocket overloaded the server, the approuter and the browser. The server holds the full payloads of previewed messages (64 MB over all subscriptions, oldest dropped first, kept after Stop until the server restarts) for `saveFullMessage`. SubscribeService accepts requests up to 5 MB (`@cds.server.body_parser.limit`; CAP's default of 100 KB made *Save* fail for messages above it). A sweeper closes subscriptions without heartbeat for 5 minutes (the page that started a subscription calls `heartbeat` for it every 60 s; another open tab does not keep it alive) – messages do not count as activity, so subscriptions of closed browser tabs end. All subscriptions are closed on server shutdown.
 
 > **Single instance:** the hub state lives in one Node.js process. `mta.yaml` pins the backend to `instances: 1`. Scaling out needs sticky sessions plus a shared registry (e.g. Redis), and the websocket plugin's Redis adapter.
 
@@ -509,7 +510,8 @@ Each HTML5 app is deployed on its own, so every app needs the modules it uses un
 | `cds.aemSuite.subscriptions.idleTimeoutMs` | 300000 | close subscriptions without heartbeat |
 | `cds.aemSuite.subscriptions.consumeIdleTimeoutMs` | 150000 | the same for *Consume Queue* (it removes messages from the queue, so it stops sooner; the page sends a heartbeat every minute) |
 | `cds.aemSuite.subscriptions.maxMessagesPerSecond` | 100 | forwarding limit per subscription |
-| `cds.aemSuite.subscriptions.maxPayloadBytes` | 524288 | truncation of payloads in the live view |
+| `cds.aemSuite.subscriptions.maxPayloadBytes` | 524288 | larger payloads reach the browser as a preview of this size; *Save* stores the full one. Keep it small: every message up to this size goes whole to every browser that listens (more than ~3 MB also needs a larger body limit of SubscribeService) |
+| `cds.aemSuite.subscriptions.maxHeldBytes` | 67108864 | full payloads of previewed messages held on the server for *Save* (all subscriptions together, oldest dropped first); counts against the memory of `aem-suite-srv` |
 | `cds.aemSuite.autoTestConnection` | true | connection test on save of destination brokers |
 | `cds.aemSuite.help.file` | `docs/user-guide.md` | location of the user guide the Help app shows (relative to the project root) |
 | `cds.aemSuite.agent.maxRunResults` | 100 | test cases x brokers of one run started by an AI agent |

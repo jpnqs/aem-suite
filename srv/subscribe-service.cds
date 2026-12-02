@@ -3,6 +3,8 @@ using {aem.suite as db} from '../db/schema';
 /** Live subscriptions (topics, queue browse / consume) and saved messages. */
 @path    : '/odata/v4/subscribe'
 @requires: 'Tester'
+// "Save" sends a message of the live view (up to its preview size, cds.aemSuite.subscriptions.maxPayloadBytes)
+@cds.server.body_parser.limit: '5mb'
 service SubscribeService {
 
   @readonly
@@ -150,6 +152,27 @@ service SubscribeService {
    * Only this one subscription - one left behind by a closed tab still times out. active = false: it ended on the server.
    */
   action heartbeat(subscriptionId : UUID not null) returns HeartbeatResult;
+
+  /**
+   * "Save" of a message the live view shows a preview of (LiveService.message with truncated = true): the server stores
+   * the full payload it holds for the message (subscription + seq of the event) with these fields. 410 when it is no
+   * longer held. Smaller messages are saved with a plain CREATE of ReceivedMessages.
+   */
+  action saveFullMessage(subscriptionId : UUID not null,
+                         seq : Integer not null,
+                         broker_ID : UUID,
+                         source : String,
+                         sourceType : SourceType,
+                         topic : String,
+                         contentType : String,
+                         userProperties : LargeString,
+                         correlationId : String,
+                         deliveryMode : String,
+                         receivedAt : Timestamp) returns SavedMessageRef;
+
+  type SavedMessageRef {
+    ID : UUID;
+  }
 
   /** The user's subscriptions (read only - does not keep them alive). */
   function activeSubscriptions()        returns many SubscriptionInfo;

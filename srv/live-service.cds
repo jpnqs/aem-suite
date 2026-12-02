@@ -15,9 +15,12 @@ service LiveService {
     subscriptionId : UUID;
     brokerId       : UUID;
     topic          : String;
+    /** the payload - a preview (its first cds.aemSuite.subscriptions.maxPayloadBytes) when truncated */
     payload        : LargeString;
-    /** the payload was cut at the limit (cds.aemSuite.subscriptions.maxPayloadBytes): saving it would save a broken message */
+    /** only a preview was sent: the server holds the full payload for "Save" (SubscribeService.ReceivedMessages, subscriptionId + seq) */
     truncated      : Boolean;
+    /** bytes of the full payload */
+    size           : Integer;
     contentType    : String;
     userProperties : LargeString;
     correlationId  : String;

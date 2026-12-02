@@ -79,6 +79,7 @@ type SourceType = "TOPIC" | "QUEUE_BROWSE" | "QUEUE_CONSUME";
 
 /** The subscription a message was received on. */
 interface Origin {
+  subscriptionId: string;
   brokerId: string;
   sourceType: SourceType;
   sourceLabel: string;
@@ -99,7 +100,7 @@ interface LiveMessage {
   savedId?: string;
   /** the test case made from this message (once), so "Save as Test Case" does not make another one */
   testCaseId?: string;
-  /** the server cut the payload at its limit: saving it would save a broken message */
+  /** the payload is a preview: the server holds the full one, and "Save" stores that */
   truncated?: boolean;
   /** the row is selected (bound two-way to the table row) */
   selected?: boolean;
@@ -460,7 +461,7 @@ export default class Main extends Controller {
 
       const label = s.sourceType === "TOPIC" ? topics.join(", ") : this.t(s.sourceType === "QUEUE_BROWSE" ? "source.browsing" : "source.consuming", [s.queue.trim()]);
       this.state.setProperty("/subscriptionId", id);
-      const origin: Origin = { brokerId, sourceType: s.sourceType, sourceLabel: label };
+      const origin: Origin = { subscriptionId: id, brokerId, sourceType: s.sourceType, sourceLabel: label };
       this.state.setProperty("/subscription", origin);
       this.state.setProperty("/brokerName", (this.byId("broker") as Select).getSelectedItem()?.getText() ?? "");
       this.state.setProperty("/sourceLabel", label);
@@ -567,7 +568,8 @@ export default class Main extends Controller {
         correlationId: (data.correlationId as string) ?? null,
         deliveryMode: String(data.deliveryMode ?? ""),
         truncated: data.truncated === true,
-        size: formatSize(new Blob([payload]).size)
+        // the size of the whole message - of a preview too
+        size: formatSize(typeof data.size === "number" ? data.size : new Blob([payload]).size)
       });
       this.state.setProperty("/received", (this.state.getProperty("/received") as number) + 1);
     } else if (event === "subscriptionStatus") {
@@ -628,42 +630,39 @@ export default class Main extends Controller {
   /** a save (or the test case made of it) is under way: a second click does not start another */
   private saving = false;
 
-  /** asks; resolves true on the yes */
-  private confirmCut(): Promise<boolean> {
-    const yes = this.t("message.saveCut");
-    return new Promise((resolve) =>
-      MessageBox.warning(this.t("message.cutWarning"), { actions: [yes, MessageBox.Action.CANCEL], emphasizedAction: MessageBox.Action.CANCEL, onClose: (action: string | null) => resolve(action === yes) })
-    );
-  }
-
   /** Persists the selected message (once); returns the ID of the saved entity. */
   private async save(): Promise<string | undefined> {
     const sel = this.state.getProperty("/selected") as SelectedMessage | null;
     if (!sel) return undefined;
     if (sel.savedId) return sel.savedId;
-    // the payload was cut at the limit of the live view (cds.aemSuite.subscriptions.maxPayloadBytes)
-    if (sel.truncated && !(await this.confirmCut())) return undefined;
 
     // the subscription the message came from - the form may show another one by now
-    const list = this.odata().bindList("/ReceivedMessages");
-    try {
-      const id = await this.create(list, {
+    const fields = {
       broker_ID: sel.origin.brokerId,
       source: sel.origin.sourceLabel,
       sourceType: sel.origin.sourceType,
       topic: sel.topic,
-      payload: sel.payload,
       contentType: sel.contentType,
       userProperties: sel.userProperties,
       correlationId: sel.correlationId,
-        deliveryMode: sel.deliveryMode,
-        receivedAt: sel.receivedAt
-      });
-      this.state.setProperty("/selected/savedId", id);
-      const messages = this.state.getProperty("/messages") as LiveMessage[];
-      const row = messages.find((m) => m.seq === sel.seq && m.receivedAt === sel.receivedAt);
-      if (row) row.savedId = id;
-      return id;
+      deliveryMode: sel.deliveryMode,
+      receivedAt: sel.receivedAt
+    };
+    const id = sel.truncated
+      ? // only a preview is here: the server stores the full payload it holds (cds.aemSuite.subscriptions.maxHeldBytes)
+        (await invokeAction<{ ID: string }>(this.odata(), "/saveFullMessage(...)", { ...fields, subscriptionId: sel.origin.subscriptionId, seq: sel.seq })).ID
+      : await this.createSaved({ ...fields, payload: sel.payload });
+    this.state.setProperty("/selected/savedId", id);
+    const messages = this.state.getProperty("/messages") as LiveMessage[];
+    const row = messages.find((m) => m.seq === sel.seq && m.receivedAt === sel.receivedAt);
+    if (row) row.savedId = id;
+    return id;
+  }
+
+  private async createSaved(data: Record<string, unknown>): Promise<string> {
+    const list = this.odata().bindList("/ReceivedMessages");
+    try {
+      return await this.create(list, data);
     } finally {
       list.destroy();
     }
@@ -750,5 +749,6 @@ function tryJson(text: string): unknown {
 }
 
 function formatSize(bytes: number): string {
-  return bytes < 1024 ? `${bytes} B` : `${(bytes / 1024).toFixed(1)} KB`;
+  if (bytes < 1024) return `${bytes} B`;
+  return bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(1)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
