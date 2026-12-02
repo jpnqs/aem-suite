@@ -2,7 +2,7 @@ import cds from '@sap/cds'
 import type solace from 'solclientjs'
 import { config } from '../core/config'
 import { BrokerConnection, loadBroker, resolveConnection } from '../broker/resolve'
-import { errMsg, httpError } from '../core/errors'
+import { errMsg, httpError, truncateBytes } from '../core/errors'
 import { emitLive } from '../core/live'
 import { readMessage, SolaceSession, sol } from './session'
 
@@ -72,6 +72,12 @@ export function setSessionFactory(factory?: SessionFactory): void {
 const cfg = () => config().subscriptions
 
 const subscriptions = new Map<string, Subscription>()
+/**
+ * Full payloads of the messages the browser got a preview of, for "Save" - key `<subscription id>/<seq>`, oldest first.
+ * Kept after the subscription ends (Stop, then Save); bounded by maxHeldBytes over all subscriptions.
+ */
+const held = new Map<string, { owner: string; payload: string; bytes: number }>()
+let heldBytes = 0
 /** subscriptions being opened, per owner - they count against the limit while connecting */
 const starting = new Map<string, number>()
 let sweeper: NodeJS.Timeout | undefined
@@ -193,6 +199,8 @@ export function listSubscriptions(owner: string): SubscriptionInfo[] {
 
 export async function stopAll(): Promise<void> {
   await Promise.allSettled([...subscriptions.values()].map((s) => close(s, 'STOPPED', 'Server shutdown')))
+  held.clear()
+  heldBytes = 0
   if (sweeper) clearInterval(sweeper)
   sweeper = undefined
 }
@@ -253,10 +261,13 @@ function forward(sub: Subscription, m: solace.Message, deferrable = false): 'sen
     return 'dropped'
   }
   let payload = msg.payload
-  const truncated = Buffer.byteLength(payload) > maxPayloadBytes
-  if (truncated)
-    // cut at the byte limit; a multi-byte character split there becomes U+FFFD, so drop it
-    payload = Buffer.from(payload).subarray(0, maxPayloadBytes).toString('utf8').replace(/�$/, '') + '\n... [truncated]'
+  const size = Buffer.byteLength(payload)
+  // a large payload would overload the websocket, the approuter and the browser: they get a preview only
+  const truncated = size > maxPayloadBytes
+  if (truncated) {
+    hold(sub, sub.messageCount, payload, size)
+    payload = truncateBytes(payload, maxPayloadBytes)
+  }
 
   void emitLive('message', {
     subscriptionId: sub.id,
@@ -264,6 +275,7 @@ function forward(sub: Subscription, m: solace.Message, deferrable = false): 'sen
     topic: msg.topic,
     payload,
     truncated,
+    size,
     contentType: msg.contentType,
     userProperties: JSON.stringify(msg.userProperties),
     correlationId: msg.correlationId,
@@ -272,6 +284,28 @@ function forward(sub: Subscription, m: solace.Message, deferrable = false): 'sen
     seq: sub.messageCount
   })
   return 'sent'
+}
+
+function hold(sub: Subscription, seq: number, payload: string, bytes: number) {
+  const { maxHeldBytes } = cfg()
+  if (bytes > maxHeldBytes) return
+  held.set(`${sub.id}/${seq}`, { owner: sub.owner, payload, bytes })
+  heldBytes += bytes
+  for (const [key, h] of held) {
+    if (heldBytes <= maxHeldBytes) break
+    held.delete(key)
+    heldBytes -= h.bytes
+  }
+}
+
+/**
+ * The full payload of a message the browser got a preview of (subscription + seq of the live event) - for its owner
+ * only; undefined when it is no longer held (dropped for newer ones, or the server restarted).
+ */
+export function heldPayload(subscriptionId: string, seq: number, owner: string): string | undefined {
+  const h = held.get(`${subscriptionId}/${seq}`)
+  if (h && h.owner !== owner) throw httpError(403, 'Not your subscription')
+  return h?.payload
 }
 
 async function drop(sub: Subscription, reason: string) {

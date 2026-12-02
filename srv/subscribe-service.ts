@@ -9,7 +9,7 @@ import type { NodeData } from './lib/testcases/node-validation'
 import { inferPropertyType } from './lib/testcases/property-types'
 import { idOf } from './lib/core/request'
 import { nameTaken } from './lib/core/unique-name'
-import { listSubscriptions, SourceType, startSubscription, stopSubscription, touch } from './lib/solace/subscription-hub'
+import { heldPayload, listSubscriptions, SourceType, startSubscription, stopSubscription, touch } from './lib/solace/subscription-hub'
 
 interface ReceivedMessage {
   topic: string
@@ -22,6 +22,8 @@ interface ReceivedMessage {
   brokerName?: string | null
   receivedAt?: string | null
 }
+
+const NOT_HELD = 'The full payload of this message is no longer held on the server (newer large messages took its place, or the server restarted)'
 
 export default class SubscribeService extends cds.ApplicationService {
   async init() {
@@ -87,6 +89,23 @@ export default class SubscribeService extends cds.ApplicationService {
         d.brokerName = (b as { name?: string } | undefined)?.name
       }
       d.receivedAt ??= new Date().toISOString()
+    })
+
+    // the browser only got a preview of the payload: the full one comes from the subscription hub
+    this.on('saveFullMessage', async (req) => {
+      const { subscriptionId, seq, ...message } = req.data as { subscriptionId: string; seq: number } & Record<string, unknown>
+      const payload = heldPayload(subscriptionId, seq, req.user.id)
+      if (payload === undefined) return req.reject(410, NOT_HELD)
+      // through CREATE, so the same checks and defaults apply as to any saved message
+      const ID = cds.utils.uuid()
+      await this.create(ReceivedMessages).entries({ ...message, ID, payload })
+      return { ID }
+    })
+
+    this.on('fullPayload', (req) => {
+      const { subscriptionId, seq } = req.data as { subscriptionId: string; seq: number }
+      const payload = heldPayload(subscriptionId, seq, req.user.id)
+      return payload === undefined ? req.reject(410, NOT_HELD) : payload
     })
 
     // same rules and placement as a test case created in the UI or by an agent

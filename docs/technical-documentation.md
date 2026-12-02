@@ -193,6 +193,8 @@ The rules of saving a number range or a broker live in `srv/lib/config/checks.ts
 | `stop(subscriptionId)` | Closes the subscription (owner only). |
 | `heartbeat(subscriptionId)` | **Heartbeat** of the page that started the subscription: keeps this one subscription alive; `active = false` if it ended on the server. |
 | `activeSubscriptions()` | Own subscriptions (read only). |
+| `saveFullMessage(subscriptionId, seq, ...)` | **Save** of a message the live view shows a preview of (`truncated`): stores the full payload the server holds for it, with the given fields, through CREATE of `ReceivedMessages`. Owner of the subscription only (403); 410 when the payload is no longer held. |
+| `fullPayload(subscriptionId, seq)` | **Download JSON** of a previewed message: the full payload the server holds. Same rules as `saveFullMessage` (owner only, 410). |
 | `SubscriberPresets` | The user's saved subscriber setups. `@restrict` to `createdBy = $user` (a user sees and changes only their own); a `before` handler checks the name (required, unique per user), source type and the topic list. |
 | `ReceivedMessages` | Saved messages (no update). Testers read all and delete only their own, administrators delete any. Action `createTestCase()` creates a test case from a message (pretty-printed JSON payload, property types inferred). |
 | `Brokers` | Active brokers (incl. `credentialMode`, `username`). |
@@ -416,7 +418,7 @@ In-memory tree over `TestCases` (`ID`, `parent_ID`, `kind`, `name`, `sortOrder`)
 
 ### 7.8 `solace/subscription-hub.ts`
 
-In-memory registry of live subscriptions (one session each). Limits (configurable, section 10): 5 per user, 100 forwarded messages/s per subscription (excess is counted but not forwarded; THROTTLED/RESUMED events), payloads > 512 KB truncated in the live view. A sweeper closes subscriptions without heartbeat for 5 minutes (the page that started a subscription calls `heartbeat` for it every 60 s; another open tab does not keep it alive) – messages do not count as activity, so subscriptions of closed browser tabs end. All subscriptions are closed on server shutdown.
+In-memory registry of live subscriptions (one session each). Limits (configurable, section 10): 5 per user, 100 forwarded messages/s per subscription (excess is counted but not forwarded; THROTTLED/RESUMED events), payloads > 512 KB reach the browser as a preview (their first 512 KB, `truncated`, `size` = full size) - an 8 MB message pushed whole over the websocket overloaded the server, the approuter and the browser. The server holds the full payloads of previewed messages (64 MB over all subscriptions, oldest dropped first, kept after Stop until the server restarts) for `saveFullMessage`. SubscribeService accepts requests up to 5 MB (`@cds.server.body_parser.limit`; CAP's default of 100 KB made *Save* fail for messages above it). A sweeper closes subscriptions without heartbeat for 5 minutes (the page that started a subscription calls `heartbeat` for it every 60 s; another open tab does not keep it alive) – messages do not count as activity, so subscriptions of closed browser tabs end. All subscriptions are closed on server shutdown.
 
 > **Single instance:** the hub state lives in one Node.js process. `mta.yaml` pins the backend to `instances: 1`. Scaling out needs sticky sessions plus a shared registry (e.g. Redis), and the websocket plugin's Redis adapter.
 
@@ -442,7 +444,7 @@ In-memory registry of live subscriptions (one session each). Limits (configurabl
 
 | App (`app/…`) | Type | Highlights |
 |---|---|---|
-| `testcases` | Fiori elements LR/OP | **Tree table** (`hierarchyQualifier: TestTree`, create menu Folder/Test Case, drag & drop, Cut/Paste, Move Up/Down); custom sections `MessageSection` (full-width topic + name) and `PayloadSection` (`sap.ui.codeeditor` JSON editor, validation, format, template help); custom actions *Run…*, *Copy*, *Export*, *Import* and *Preview*. |
+| `testcases` | Fiori elements LR/OP | **Tree table** (`hierarchyQualifier: TestTree`, create menu Folder/Test Case, drag & drop, Cut/Paste, Move Up/Down); custom sections `MessageSection` (full-width topic + name) and `PayloadSection` (`sap.ui.codeeditor` JSON editor, validation, upload of a JSON file, format, template help); custom actions *Run…*, *Copy*, *Export*, *Import* and *Preview*. |
 | `runs` | Fiori elements LR/OP | List on `RunResults` (one row per test case × broker, filters for test case, broker, status, started by/at); link columns to the test case, broker and run (`testCaseLink`, `brokerLink`, `runLink` in `TestService.RunResults` are launchpad hashes; they work inside the launchpad - standalone the hash lands in the runs app's own router). `UI.DataFieldWithIntentBasedNavigation` was tried instead (2026-10, e2e): inside the launchpad it opens the Test Cases *list* with every column of the row as a URL parameter instead of the test case page, and standalone (no shell) it renders a button that cannot navigate - so the hash links stay. Run page (`TestRuns`) with totals and its results. |
 | `subscriber` | Freestyle UI5, **TypeScript** | Live subscriptions over WebSocket, message list (batched, max. 500), detail panel, save / save as test case. Besides the controller: `util/SubscriptionSession.ts` (start, stop, heartbeat), `util/MessageBuffer.ts` (buffer, flush, search filter), `util/TopicList.ts` (the topic list of the form, unit-tested in `test/topic-list.test.ts`). |
 | `messages` | Fiori elements | Saved messages, *Create Test Case*. |
@@ -509,7 +511,8 @@ Each HTML5 app is deployed on its own, so every app needs the modules it uses un
 | `cds.aemSuite.subscriptions.idleTimeoutMs` | 300000 | close subscriptions without heartbeat |
 | `cds.aemSuite.subscriptions.consumeIdleTimeoutMs` | 150000 | the same for *Consume Queue* (it removes messages from the queue, so it stops sooner; the page sends a heartbeat every minute) |
 | `cds.aemSuite.subscriptions.maxMessagesPerSecond` | 100 | forwarding limit per subscription |
-| `cds.aemSuite.subscriptions.maxPayloadBytes` | 524288 | truncation of payloads in the live view |
+| `cds.aemSuite.subscriptions.maxPayloadBytes` | 524288 | larger payloads reach the browser as a preview of this size; *Save* stores the full one. Keep it small: every message up to this size goes whole to every browser that listens (more than ~3 MB also needs a larger body limit of SubscribeService) |
+| `cds.aemSuite.subscriptions.maxHeldBytes` | 67108864 | full payloads of previewed messages held on the server for *Save* (all subscriptions together, oldest dropped first); counts against the memory of `aem-suite-srv` |
 | `cds.aemSuite.autoTestConnection` | true | connection test on save of destination brokers |
 | `cds.aemSuite.help.file` | `docs/user-guide.md` | location of the user guide the Help app shows (relative to the project root) |
 | `cds.aemSuite.agent.maxRunResults` | 100 | test cases x brokers of one run started by an AI agent |
@@ -521,7 +524,7 @@ Each HTML5 app is deployed on its own, so every app needs the modules it uses un
 | env `AEM_SUITE_LAUNCHPAD_URL` | – | the same, as an environment variable; wins over `mcp.launchpadUrl`. E.g. in `mta.yaml` (module `aem-suite-srv`, `properties: AEM_SUITE_LAUNCHPAD_URL: https://<site>`) or `cf set-env aem-suite-srv AEM_SUITE_LAUNCHPAD_URL https://<site>` + restart |
 | `cds.aemSuite.runs.maxRepetitions` / `maxDelayMs` / `maxResults` | 1000 / 60000 / 5000 | limits of the advanced run settings: repetitions, pause between messages (ms), messages per run |
 | `cds.aemSuite.runs.maxActivePerUser` / `maxActive` | 5 / 20 | runs in progress at the same time: per user / on the server (HTTP 429 above) |
-| `cds.aemSuite.runs.maxPayloadBytes` | 1048576 | size of a payload: a larger template cannot be saved, a larger resolved payload is not sent (ERROR) |
+| `cds.aemSuite.runs.maxPayloadBytes` | 10485760 | size of a payload: a larger template cannot be saved, a larger resolved payload is not sent (ERROR). TestService accepts requests up to 25 MB for it. A run result stores the first 1 MB of what it sent (`RESULT_PAYLOAD_BYTES` in `test-runner.ts`) |
 | `cds.aemSuite.audit.retentionDays` | 365 | the audit log keeps entries this long; the server removes older ones once a day (with the automatic cleanup rules) |
 | `cds.aemSuite.faker.locale` | `en` | Language of `{{faker...}}` test data (`de`, `fr`, `es`, `en_GB`, ...). |
 | `cds.mcp.prefix` / `cds.mcp.autowire` | true / false | MCP plugin: prefix tool names with the service name; do not register the endpoint in local AI clients automatically |

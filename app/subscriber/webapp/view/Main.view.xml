@@ -312,12 +312,19 @@
             <OverflowToolbar style="Clear" class="aemActions">
               <ToolbarSpacer />
               <Button text="{i18n>view.copyPayload}" icon="sap-icon://copy" type="Transparent" press=".onCopy" />
+              <Button text="{i18n>view.downloadJson}" icon="sap-icon://download" type="Transparent" press=".onDownload" visible="{= !!${state>/selected/isJson} }" />
               <Button text="{i18n>view.save}" icon="sap-icon://save" type="Transparent" press=".onSave" enabled="{= !${state>/selected/savedId} }" />
               <Button text="{i18n>view.saveAsTestCase}" icon="sap-icon://add-document" type="Emphasized" press=".onSaveAsTestCase" />
             </OverflowToolbar>
             <IconTabBar expandable="false" applyContentPadding="false" headerMode="Inline" class="aemTabs">
               <items>
                 <IconTabFilter key="payload" text="{i18n>view.payload}" icon="sap-icon://document-text">
+                  <MessageStrip
+                    text="{i18n>view.payloadPreview}"
+                    type="Information"
+                    showIcon="true"
+                    visible="{= !!${state>/selected/truncated} }"
+                    class="sapUiTinyMargin" />
                   <ce:CodeEditor type="{state>/selected/editorType}" value="{state>/selected/prettyPayload}" editable="false" height="26rem" />
                 </IconTabFilter>
                 <IconTabFilter key="properties" text="{i18n>view.userProperties}" icon="sap-icon://tag" count="{state>/selected/propertyCount}">

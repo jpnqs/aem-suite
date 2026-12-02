@@ -1,7 +1,7 @@
 import cds from '@sap/cds'
 import { Brokers, RunResults, TestCaseStats, TestRuns, type ResultStatus, type RunResult, type TestRun } from '#cds-models/aem/suite'
 import { BrokerRecord, currentJwt, loadBroker, needsPassword, needsUsername, resolveConnection } from '../broker/resolve'
-import { errMsg, httpError, masked, truncate } from '../core/errors'
+import { errMsg, httpError, masked, truncate, truncateBytes } from '../core/errors'
 import type { Publisher } from '../solace/session'
 import { connect } from '../solace/connector'
 import { buildSpec, loadTestCases, loadVariableScopes, scopeFor, TestCaseRecord, withGenerated } from './test-case-spec'
@@ -16,6 +16,8 @@ const LOG = cds.log('aem-runner')
 
 /** live progress of a run: at most one event in this time, plus the final one */
 const PROGRESS_MS = 250
+/** a run result keeps the first 1 MB of the payload it sent: repetitions of a 10 MB test case would fill the database */
+const RESULT_PAYLOAD_BYTES = 1024 * 1024
 
 /** a text cut to the length of RunResults.errorMessage */
 const errorText = (message: string) => truncate(message, columnLength('RunResults', 'errorMessage'))
@@ -523,7 +525,7 @@ async function sendOne(r: PendingResult, broker: BrokerRecord, publisher: Publis
   const sent = {
     deliveryMode: spec.deliveryMode,
     resolvedTopic: truncate(spec.topic, columnLength('RunResults', 'resolvedTopic')),
-    resolvedPayload: spec.payload,
+    resolvedPayload: truncateBytes(spec.payload, RESULT_PAYLOAD_BYTES),
     correlationId: spec.correlationId == null ? null : truncate(spec.correlationId, columnLength('RunResults', 'correlationId'))
   }
   try {
