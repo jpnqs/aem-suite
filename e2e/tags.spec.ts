@@ -64,15 +64,25 @@ test.describe('tags', () => {
     const dialog = page.getByRole('dialog')
     const [add, remove] = [dialog.getByRole('textbox').nth(0), dialog.getByRole('textbox').nth(1)]
     // a dialog that is still opening moves the focus into itself and selects the text of the field when it is open:
-    // letters typed before are overwritten. Typing starts when it is open and has taken the focus.
+    // letters typed before are overwritten ("regression" became "egression" in CI). isOpen() is true during the
+    // opening animation already - typing starts when the popup is OPEN (sap.ui.core.OpenState) and has the focus.
     await expect(dialog).toBeVisible()
-    await expect.poll(() => dialog.evaluate((el) => (window as any).sap.ui.getCore().byId(el.id)?.isOpen?.() === true)).toBe(true)
+    await expect
+      .poll(() => dialog.evaluate((el) => (window as any).sap.ui.getCore().byId(el.id)?.oPopup?.getOpenState?.()))
+      .toBe('OPEN')
     await expect(dialog.locator(':focus')).toHaveCount(1)
+    // the word is checked before the separator makes it a pill: a lost letter fails here, with the typed text
     await add.click()
-    await add.pressSequentially('regression ')
+    await expect(add).toBeFocused()
+    await add.pressSequentially('regression')
+    await expect(add).toHaveValue('regression')
+    await add.press('Space')
     await expect(dialog.locator('.aemTag')).toHaveText(['regression'])
     await remove.click()
-    await remove.pressSequentially('eu,')
+    await expect(remove).toBeFocused()
+    await remove.pressSequentially('eu')
+    await expect(remove).toHaveValue('eu')
+    await remove.press(',')
     await expect(dialog.locator('.aemTag')).toHaveText(['regression', 'eu'])
     await page.screenshot({ path: test.info().outputPath('tags-bulk.png') })
     await dialog.getByRole('button', { name: 'Apply' }).click()
