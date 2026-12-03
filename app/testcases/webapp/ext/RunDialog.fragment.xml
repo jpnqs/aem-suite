@@ -79,7 +79,7 @@
             </CustomListItem>
           </List>
         </VBox>
-        <!-- the settings of the last run are remembered: when any is not the default the panel opens, and says so -->
+        <!-- the settings of the Run section of the test cases, else the ones of the last run: when any is not the default the panel opens -->
         <Panel
           headerText="{i18n>run.advancedSettings}"
           expandable="true"

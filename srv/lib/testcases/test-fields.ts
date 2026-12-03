@@ -25,7 +25,8 @@ export const FOLDER_FIELDS: readonly TestField[] = ['name', 'description', 'tags
 
 /**
  * Elements of aem.suite.TestCases that are no user input: keys, tree, managed fields, compositions, statistics -
- * and defaultBroker, a reference to a broker of this system (set in the UI only: not exported, imported or set by
- * the agent; the versions keep it, lib/testcases/versions.ts).
+ * and the Run section: defaultBroker, a reference to a broker of this system, and the run settings defaultRepetitions,
+ * defaultDelayMs, defaultStopOnFailure (set in the UI only: not exported, imported or set by the agent; the versions
+ * keep them, lib/testcases/versions.ts).
  */
-export const TECHNICAL_ELEMENTS = ['ID', 'kind', 'parent', 'children', 'sortOrder', 'userProperties', 'variables', 'lastResult', 'versions', 'creator', 'createdAt', 'createdBy', 'modifiedAt', 'modifiedBy', 'defaultBroker']
+export const TECHNICAL_ELEMENTS = ['ID', 'kind', 'parent', 'children', 'sortOrder', 'userProperties', 'variables', 'lastResult', 'versions', 'creator', 'createdAt', 'createdBy', 'modifiedAt', 'modifiedBy', 'defaultBroker', 'defaultRepetitions', 'defaultDelayMs', 'defaultStopOnFailure']

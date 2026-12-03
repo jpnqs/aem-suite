@@ -5,9 +5,9 @@ import { templateHints } from './lib/runs/template-hints'
 import { BrokerCredential, cancelRun, RunOptions, startRun, toCredentials } from './lib/runs/test-runner'
 import { STARTER_CORRELATION_ID, STARTER_PAYLOAD } from './lib/core/defaults'
 import { copyNodes } from './lib/testcases/copy-nodes'
-import { defaultBrokerOf } from './lib/testcases/default-broker'
 import { documentationFromHtml, renderDocumentation } from './lib/testcases/documentation'
 import { exportNodes, importNodes } from './lib/testcases/export-import'
+import { runDefaultsOf, validateRunDefaults } from './lib/testcases/run-defaults'
 import { compareRuns } from './lib/runs/compare'
 import { bulkUpdate, BulkChanges } from './lib/testcases/bulk'
 import { knownTags } from './lib/testcases/tags'
@@ -61,6 +61,8 @@ export default class TestService extends cds.ApplicationService {
       const parentOk = await validateParent(d, d.ID ?? keyOf(req).ID, reject)
       if (parentOk && req.event === 'CREATE' && !d.sortOrder) d.sortOrder = await nextSortOrder(d.parent_ID)
       validateNode(d, req.event, reject)
+      // the Run section: within the limits of a run
+      validateRunDefaults(d as { defaultRepetitions?: number | null; defaultDelayMs?: number | null }, reject)
     })
 
     // documentation: stored as Markdown (description), edited as HTML in the rich text editor of the object page
@@ -131,7 +133,7 @@ export default class TestService extends cds.ApplicationService {
       return runFromUi(req, testCaseIds, brokerIds, credentials, options)
     })
 
-    this.on('defaultBroker', async (req) => defaultBrokerOf((req.data as { testCaseIds: string[] }).testCaseIds))
+    this.on('runDefaults', async (req) => runDefaultsOf((req.data as { testCaseIds: string[] }).testCaseIds))
 
     this.on('cancelRun', async (req) => {
       const { runId } = req.data as { runId: string }

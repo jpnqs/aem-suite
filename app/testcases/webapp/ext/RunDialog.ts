@@ -70,12 +70,23 @@ interface RunLimits {
   maxResults: number;
 }
 
-/** The default broker of the test cases (TestService.defaultBroker). */
+/** The default broker of the test cases (TestService.runDefaults). */
 interface DefaultBroker {
   ID: string;
   name: string;
   /** Run starts on it without the broker selection */
   direct: boolean;
+}
+
+/**
+ * What the Run section of the test cases (or their folders) sets (TestService.runDefaults); null = not set, or the
+ * test cases differ: the dialog then starts with the settings of the last run.
+ */
+interface RunDefaults {
+  broker: DefaultBroker | null;
+  repetitions: number | null;
+  delayMs: number | null;
+  stopOnFailure: boolean | null;
 }
 
 interface RunOptions {
@@ -86,8 +97,15 @@ interface RunOptions {
   confirmProduction?: boolean;
 }
 
-/** A run on the default broker without the dialog's selection: once, without the remembered advanced settings. */
-const DIRECT_OPTIONS: RunOptions = { repetitions: 1, delayMs: 0, order: "ROUND", stopOnFailure: false };
+/**
+ * A run on the default broker without the dialog's selection: with the run settings of the test cases, else once,
+ * without the remembered advanced settings.
+ */
+function directOptions(defaults: RunDefaults): RunOptions {
+  return { repetitions: defaults.repetitions ?? 1, delayMs: defaults.delayMs ?? 0, order: "ROUND", stopOnFailure: defaults.stopOnFailure ?? false };
+}
+
+const NO_DEFAULTS: RunDefaults = { broker: null, repetitions: null, delayMs: null, stopOnFailure: null };
 
 interface RunRow {
   status: string;
@@ -120,14 +138,15 @@ function formatDuration(ms: number, t: Texts): string {
  */
 function openRunDialog(api: ExtensionAPI, testCaseIds: string[], label: string): Promise<void> {
   const model = api.getModel() as ODataModel;
-  return Actions.invokeAction<DefaultBroker | null>(model, "/defaultBroker(...)", { testCaseIds })
-    .then((b) => (b && b.ID ? b : null))
-    .catch(() => null) // the broker selection then
-    .then((defaultBroker) => showRunDialog(api, testCaseIds, label, defaultBroker));
+  return Actions.invokeAction<RunDefaults | null>(model, "/runDefaults(...)", { testCaseIds })
+    .then((d) => ({ ...NO_DEFAULTS, ...d, broker: d?.broker?.ID ? d.broker : null }))
+    .catch(() => NO_DEFAULTS) // the broker selection and the settings of the last run then
+    .then((defaults) => showRunDialog(api, testCaseIds, label, defaults));
 }
 
-function showRunDialog(api: ExtensionAPI, testCaseIds: string[], label: string, defaultBroker: DefaultBroker | null): Promise<void> {
+function showRunDialog(api: ExtensionAPI, testCaseIds: string[], label: string, defaults: RunDefaults): Promise<void> {
   const model = api.getModel() as ODataModel;
+  const defaultBroker = defaults.broker;
   const t = textsOf(api);
   const state = new JSONModel({
     label: label,
@@ -138,11 +157,11 @@ function showRunDialog(api: ExtensionAPI, testCaseIds: string[], label: string, 
     problems: [] as object[],
     runId: null as string | null,
     starting: false,
-    // advanced settings (remembered for the next run)
-    repetitions: Prefs.get("runRepetitions", 1),
-    delayMs: Prefs.get("runDelayMs", 0),
+    // advanced settings: the ones of the Run section of the test cases, else the ones of the last run
+    repetitions: defaults.repetitions ?? Prefs.get("runRepetitions", 1),
+    delayMs: defaults.delayMs ?? Prefs.get("runDelayMs", 0),
     order: Prefs.get("runOrder", "ROUND"),
-    stopOnFailure: Prefs.get("runStopOnFailure", false),
+    stopOnFailure: defaults.stopOnFailure ?? Prefs.get("runStopOnFailure", false),
     limits: { maxRepetitions: 1000, maxDelayMs: 60000, maxResults: 5000 } as RunLimits,
     /** the advanced settings panel is open: a setting of the last run is not the default */
     settingsOpen: false,
@@ -488,7 +507,7 @@ function showRunDialog(api: ExtensionAPI, testCaseIds: string[], label: string, 
     });
     dialog.open();
     if (defaultBroker?.direct) {
-      start([defaultBroker.ID], DIRECT_OPTIONS);
+      start([defaultBroker.ID], directOptions(defaults));
     }
   });
 }

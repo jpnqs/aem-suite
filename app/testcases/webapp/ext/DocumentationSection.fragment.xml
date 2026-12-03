@@ -1,15 +1,29 @@
 <core:FragmentDefinition
   xmlns:core="sap.ui.core"
   xmlns="sap.m"
-  xmlns:rte="sap.ui.richtexteditor">
+  xmlns:rte="sap.ui.richtexteditor"
+  xmlns:ext="com.aem.suite.testcases.ext">
   <!--
-    The documentation of a test case or folder. Stored as Markdown (description); edited in a rich text editor and
-    shown as HTML (descriptionHtml - the server converts both ways, srv/lib/testcases/documentation.ts).
+    Tags and documentation of a test case or folder.
+    Tags as pills (ext/TagsInput.ts): typed in edit mode, read only otherwise.
+    The documentation is stored as Markdown (description); edited in a rich text editor and shown as HTML
+    (descriptionHtml - the server converts both ways, srv/lib/testcases/documentation.ts).
   -->
   <VBox
-    core:require="{handler: 'com/aem/suite/testcases/ext/DocumentationSection'}"
+    core:require="{handler: 'com/aem/suite/testcases/ext/DocumentationSection', tags: 'com/aem/suite/testcases/ext/TagsSection'}"
     width="100%">
-    <OverflowToolbar style="Clear">
+    <Label id="tagsLabel" text="{i18n>documentation.tags}" labelFor="tagsInput" />
+    <ext:TagsInput
+      id="tagsInput"
+      tags="{tags}"
+      editable="{ui>/isEditable}"
+      width="100%"
+      placeholder="{parts: ['ui>/isEditable', 'i18n>tags.placeholder'], formatter: 'tags.placeholder'}"
+      invalidText="{i18n>tags.invalid}"
+      ariaLabelledBy="tagsLabel" />
+    <Text text="{i18n>tags.none}" visible="{parts: ['ui>/isEditable', {path: 'tags', targetType: 'any'}], formatter: 'tags.showsNone'}" class="sapThemeMetaText" />
+    <OverflowToolbar style="Clear" class="sapUiSmallMarginTop">
+      <Label text="{i18n>documentation.text}" />
       <ToolbarSpacer />
       <Button
         text="{i18n>documentation.export}"

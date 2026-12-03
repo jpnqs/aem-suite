@@ -317,20 +317,12 @@
                         "anchor": "message"
                       }
                     },
-                    "tags": {
-                      "template": "com.aem.suite.testcases.ext.TagsSection",
-                      "title": "{{section.tags}}",
-                      "position": {
-                        "placement": "Before",
-                        "anchor": "Variables"
-                      }
-                    },
                     "documentation": {
                       "template": "com.aem.suite.testcases.ext.DocumentationSection",
                       "title": "{{section.documentation}}",
                       "position": {
                         "placement": "After",
-                        "anchor": "UserProperties"
+                        "anchor": "RunSettings"
                       }
                     }
                   }

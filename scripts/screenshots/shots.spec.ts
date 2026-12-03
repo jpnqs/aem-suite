@@ -79,9 +79,11 @@ test('folder variables', async ({ page }) => {
   await open(page, `AEMSuiteTestCases-manage&/TestCases(ID=${ORDERS},IsActiveEntity=true)`)
   await page.getByRole('button', { name: 'Edit' }).click()
   await settle(page)
-  const inputs = page.locator('input:visible').filter({ hasNot: page.locator('[type=search]') })
+  // the section Variables (other sections below it have inputs too)
+  const section = page.locator('[id$="fe::FacetSection::Variables"]')
+  const inputs = section.locator('input:visible:not([type=search])')
   const before = await inputs.count()
-  await page.getByRole('button', { name: 'Create' }).last().click()
+  await section.getByRole('button', { name: 'Create' }).click()
   // the new variable row: name and value
   await expect(inputs).toHaveCount(before + 2)
   const count = await inputs.count()

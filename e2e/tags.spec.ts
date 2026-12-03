@@ -23,12 +23,12 @@ test.describe('tags', () => {
     const draft = await createTestCase(page.request, name)
 
     await page.goto(testCaseUrl(draft.ID))
-    const section = page.locator('[id$="CustomSection::tags"]').first()
+    const section = page.locator('[id$="CustomSection::documentation"]').first()
     await expect(section.getByText('No tags')).toBeVisible()
     await page.getByRole('button', { name: 'Edit', exact: true }).click()
     await expect(section.getByText('No tags')).toBeHidden()
 
-    const input = section.getByRole('textbox')
+    const input = section.getByRole('textbox', { name: 'Tags' })
     await input.click()
     // a comma ends a tag, Enter too; upper case becomes lower case; a word with "/" is refused and stays
     await input.pressSequentially('Smoke,')
@@ -97,8 +97,8 @@ test.describe('tags', () => {
 
     await page.goto(testCaseUrl(draft.ID))
     await page.getByRole('button', { name: 'Edit', exact: true }).click()
-    const section = page.locator('[id$="CustomSection::tags"]').first()
-    const input = section.getByRole('textbox')
+    const section = page.locator('[id$="CustomSection::documentation"]').first()
+    const input = section.getByRole('textbox', { name: 'Tags' })
     const pills = section.locator('.aemTag')
 
     // typing a part of it suggests it (with its count), picking it makes a pill

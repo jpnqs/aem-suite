@@ -75,8 +75,14 @@ annotate service.TestCases with @(
     {Value: lastResult.message},
     {Value: lastResult.history}
   ]},
-  // test cases and folders: the broker Run starts on without asking (db.TestCases.defaultBroker)
-  UI.FieldGroup #Run: {Data: [{Value: defaultBroker_ID}]},
+  // test cases and folders: what Run starts with - the broker (without asking, if possible) and the advanced
+  // settings of the Run dialog (srv/lib/testcases/run-defaults.ts); empty = the value of the folder above
+  UI.FieldGroup #Run: {Data: [
+    {Value: defaultBroker_ID},
+    {Value: defaultRepetitions},
+    {Value: defaultDelayMs},
+    {Value: defaultStopOnFailure}
+  ]},
   // description: the documentation, custom section "documentation" (see manifest)
   UI.FieldGroup #Advanced: {Data: [
     {Value: deliveryMode},
@@ -122,7 +128,8 @@ annotate service.TestCases with @(
     DeleteRestrictions: {Deletable: false}
   }]},
   UI.Facets            : [
-    // topic + name: custom section "message", then "payload" (full width, see manifest)
+    // custom sections (see manifest): "message" and "payload" before the folder contents, "documentation" (with the
+    // tags) after Run - order: Message, Payload, Variables, Run, Documentation, Advanced
     {
       $Type        : 'UI.ReferenceFacet',
       ID           : 'Children',
@@ -130,7 +137,6 @@ annotate service.TestCases with @(
       Label        : '{i18n>Contents}',
       ![@UI.Hidden]: (kind <> 'FOLDER')
     },
-    // tags: custom section "tags" of pills (see manifest)
     {
       $Type : 'UI.ReferenceFacet',
       ID    : 'Variables',
@@ -138,36 +144,54 @@ annotate service.TestCases with @(
       Label : '{i18n>Variables}'
     },
     {
-      $Type        : 'UI.ReferenceFacet',
-      ID           : 'UserProperties',
-      Target       : 'userProperties/@UI.LineItem',
-      Label        : '{i18n>UserProperties}',
-      ![@UI.Hidden]: (kind = 'FOLDER')
-    },
-    {
       $Type : 'UI.ReferenceFacet',
       ID    : 'RunSettings',
       Target: '@UI.FieldGroup#Run',
       Label : '{i18n>RunSettings}'
     },
+    // what is rarely needed: the optional message settings, user properties and the versions (every save keeps
+    // one, srv/lib/testcases/versions.ts) - folders have the versions only
     {
-      $Type        : 'UI.CollectionFacet',
-      ID           : 'AdvancedSection',
-      Label        : '{i18n>Advanced}',
-      ![@UI.Hidden]: (kind = 'FOLDER'),
-      Facets: [{
-        $Type : 'UI.ReferenceFacet',
-        ID    : 'Advanced',
-        Target: '@UI.FieldGroup#Advanced',
-        Label : '{i18n>OptionalSettings}'
-      }]
-    },
-    // every save keeps a version (srv/lib/testcases/versions.ts)
-    {
-      $Type : 'UI.ReferenceFacet',
-      ID    : 'Versions',
-      Target: 'versions/@UI.PresentationVariant',
-      Label : '{i18n>Versions}'
+      $Type : 'UI.CollectionFacet',
+      ID    : 'AdvancedSection',
+      Label : '{i18n>Advanced}',
+      // one subsection each (a collection facet per part: reference facets side by side would share one)
+      Facets: [
+        {
+          $Type        : 'UI.CollectionFacet',
+          ID           : 'OptionalSettings',
+          Label        : '{i18n>OptionalSettings}',
+          ![@UI.Hidden]: (kind = 'FOLDER'),
+          Facets       : [{
+            $Type : 'UI.ReferenceFacet',
+            ID    : 'Advanced',
+            Target: '@UI.FieldGroup#Advanced'
+          }]
+        },
+        {
+          $Type        : 'UI.CollectionFacet',
+          ID           : 'UserPropertiesSection',
+          Label        : '{i18n>UserProperties}',
+          ![@UI.Hidden]: (kind = 'FOLDER'),
+          Facets       : [{
+            $Type : 'UI.ReferenceFacet',
+            ID    : 'UserProperties',
+            Target: 'userProperties/@UI.LineItem',
+            Label : '{i18n>UserProperties}'
+          }]
+        },
+        {
+          $Type : 'UI.CollectionFacet',
+          ID    : 'VersionsSection',
+          Label : '{i18n>Versions}',
+          Facets: [{
+            $Type : 'UI.ReferenceFacet',
+            ID    : 'Versions',
+            Target: 'versions/@UI.PresentationVariant',
+            Label : '{i18n>Versions}'
+          }]
+        }
+      ]
     }
   ]
 ) {
