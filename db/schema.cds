@@ -435,6 +435,52 @@ entity AuditLog : cuid {
   /** what was changed (field names) or the parameters that tell what was done */
   details  : String(1000);
   service  : String(50);
+  /** the run an action started or stopped (runTests, runTest, cancelRun): the Audit Log app links to it */
+  runId    : UUID;
+  /** the codes as words (the Audit Log app shows "Created"); unknown ones stay as they are */
+  actionText : String(60) = case action
+    when 'CREATE'         then 'Created'
+    when 'UPDATE'         then 'Changed'
+    when 'DELETE'         then 'Deleted'
+    when 'runTests'       then 'Started a run'
+    when 'runTest'        then 'Ran a test case'
+    when 'cancelRun'      then 'Stopped a run'
+    when 'execute'        then 'Cleaned up data'
+    when 'testConnection' then 'Tested a connection'
+    when 'importNodes'    then 'Imported test cases'
+    when 'importConfig'   then 'Imported a configuration'
+    when 'copyNodes'      then 'Copied test cases'
+    when 'duplicate'      then 'Copied a test case'
+    when 'bulkUpdate'     then 'Edited several test cases'
+    when 'restore'        then 'Restored a version'
+    when 'createTestCase' then 'Made a test case from a message'
+    when 'reset'          then 'Reset a number range'
+    when 'countUp'        then 'Issued a number'
+    when 'countDown'      then 'Gave a number back'
+    when 'start'          then 'Started a subscription'
+    when 'stop'           then 'Stopped a subscription'
+    else action
+  end;
+  targetText : String(60) = case target
+    when 'TestCases'         then 'Test case'
+    when 'Brokers'           then 'Broker'
+    when 'GlobalVariables'   then 'Global variable'
+    when 'NumberRanges'      then 'Number range'
+    when 'ReceivedMessages'  then 'Saved message'
+    when 'CleanupRules'      then 'Cleanup rule'
+    when 'CleanupLogs'       then 'Cleanup'
+    when 'SubscriberPresets' then 'Subscription setup'
+    when 'TestCaseVersions'  then 'Version'
+    when 'TestRuns'          then 'Run'
+    else target
+  end;
+  /** the name of user (see TestCases.creator) */
+  userInfo : Association to one Users
+               on userInfo.ID = $self.user;
+  /** every entry of the same object (this one too): who created, changed, deleted it */
+  history  : Association to many AuditLog
+               on  history.target   = $self.target
+               and history.targetId = $self.targetId;
 }
 
 /** Every cleanup of the Data Cleanup app: who deleted what, with which selection (audit trail). */
@@ -639,6 +685,7 @@ annotate AuditLog with {
   name     @title: '{i18n>Name}';
   details  @title: '{i18n>Details}';
   service  @title: '{i18n>Service}';
+  runId    @title: '{i18n>Run}';
 };
 
 annotate TestCaseVersions with {
