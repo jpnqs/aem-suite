@@ -12,6 +12,8 @@ Maintenance review (docs/maintenance-review.md): bugs, server-side rules, CI, si
 - **testcases:** payloads up to 10 MB (was 1 MB) and an Upload button for a JSON file as payload; a run result keeps the first 1 MB of what it sent
 - **subscribe:** Download JSON saves the full payload of a JSON message as a file, also of a large one
 - **testcases:** optional default broker on test cases and folders - Run starts on it without the broker selection when it needs no password and is no production broker
+- **testcases:** fewer sections on the test case page - Message, Payload, Variables, Run, Documentation (now with the tags), Advanced (now with the user properties and the versions)
+- **testcases:** the Run section also takes repetitions, delay between messages and stop on first failure (inherited from folders like the default broker) - Run starts with them
 
 ### Fixes
 

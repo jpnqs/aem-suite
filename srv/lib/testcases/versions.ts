@@ -23,8 +23,8 @@ interface Snapshot {
   variables: { name: string; value?: string | null }[]
 }
 
-/** the fields a version keeps: the user's fields and the default broker */
-const VERSIONED_FIELDS = [...Object.keys(TEST_FIELDS), 'defaultBroker_ID']
+/** the fields a version keeps: the user's fields and the Run section (lib/testcases/run-defaults.ts) */
+const VERSIONED_FIELDS = [...Object.keys(TEST_FIELDS), 'defaultBroker_ID', 'defaultRepetitions', 'defaultDelayMs', 'defaultStopOnFailure']
 
 async function snapshotOf(id: string): Promise<Snapshot | undefined> {
   const row = await selectNodeDeep(id)
@@ -44,7 +44,10 @@ const FIELD_LABELS: Record<string, string> = {
   ackTimeoutMs: 'ACK timeout',
   timeToLiveMs: 'time to live',
   dmqEligible: 'DMQ eligible',
-  defaultBroker_ID: 'default broker'
+  defaultBroker_ID: 'default broker',
+  defaultRepetitions: 'repetitions',
+  defaultDelayMs: 'delay',
+  defaultStopOnFailure: 'stop on first failure'
 }
 
 /** What differs between two snapshots: the names of the fields, "user properties", "variables". */

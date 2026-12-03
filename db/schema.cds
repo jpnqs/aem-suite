@@ -202,6 +202,13 @@ entity TestCases : cuid, managed {
    * no production broker (lib/testcases/default-broker.ts). Empty = the one of the nearest folder above.
    */
   defaultBroker  : Association to Brokers;
+  /**
+   * test cases and folders: the advanced settings the Run dialog starts with (lib/testcases/run-defaults.ts).
+   * Empty = the value of the nearest folder above; checked against the limits of a run (cds.aemSuite.runs).
+   */
+  defaultRepetitions   : Integer;
+  defaultDelayMs       : Integer;
+  defaultStopOnFailure : Boolean;
   userProperties : Composition of many TestCaseProperties
                      on userProperties.testCase = $self;
   variables      : Composition of many TestCaseVariables
@@ -505,6 +512,9 @@ annotate TestCases with {
   tags          @title: '{i18n>Tags}'  @Common.QuickInfo: '{i18n>InfoTags}';
   ackTimeoutMs  @title: '{i18n>ACKTimeoutMs}';
   defaultBroker @title: '{i18n>DefaultBroker}'  @Common.QuickInfo: '{i18n>InfoDefaultBroker}';
+  defaultRepetitions   @title: '{i18n>Repetitions}'  @Common.QuickInfo: '{i18n>InfoDefaultRepetitions}';
+  defaultDelayMs       @title: '{i18n>DelayBetweenMessagesMs}'  @Common.QuickInfo: '{i18n>InfoDefaultDelayMs}';
+  defaultStopOnFailure @title: '{i18n>StopOnFirstFailure}'  @Common.QuickInfo: '{i18n>InfoDefaultStopOnFailure}';
   createdBy     @title: '{i18n>CreatedBy}';
   modifiedAt    @title: '{i18n>ChangedAt}';
   modifiedBy    @title: '{i18n>ChangedBy}';

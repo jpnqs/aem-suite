@@ -379,11 +379,19 @@ service TestService {
   action runTests(testCaseIds : many UUID not null, brokerIds : many UUID not null, credentials : many BrokerCredential, options : RunOptions) returns RunRef;
 
   /**
-   * The default broker of these test cases and folders (TestCases.defaultBroker, else the one of the nearest folder
-   * above) - null when they have different or none. The Run dialog starts on it without asking when `direct`.
+   * What the Run dialog starts with for these test cases and folders (TestCases.defaultBroker, defaultRepetitions,
+   * defaultDelayMs, defaultStopOnFailure; each the own value, else the one of the nearest folder above). A value is
+   * null when the test cases differ or none is set. The Run dialog starts on the broker without asking when `direct`.
    * An action, not a function: the ids are a collection (reads nothing but changes nothing either).
    */
-  action defaultBroker(testCaseIds : many UUID not null) returns DefaultBroker;
+  action runDefaults(testCaseIds : many UUID not null) returns RunDefaults;
+
+  type RunDefaults {
+    broker        : DefaultBroker;
+    repetitions   : Integer;
+    delayMs       : Integer;
+    stopOnFailure : Boolean;
+  }
 
   type DefaultBroker {
     ID             : UUID;

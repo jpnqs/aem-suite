@@ -20,7 +20,7 @@ Every chapter starts with the clicks, step by step (the element to click is fram
   - [Versions](#versions)
   - [Tags and editing many test cases at once](#tags-and-editing-many-test-cases-at-once)
 - [6. Run tests](#6-run-tests)
-  - [Default broker](#default-broker)
+  - [Default broker and run settings](#default-broker-and-run-settings)
   - [Advanced settings](#advanced-settings)
   - [What do the results mean?](#what-do-the-results-mean)
 - [7. Check results](#7-check-results)
@@ -251,27 +251,30 @@ Open it, click **Edit**, change, click **Save** at the bottom. **Discard Draft**
 
 ### The fields
 
+The page of a test case has the sections **Message** (topic, name), **Payload**, **Variables**, **Run** (default broker and run settings), **Documentation** (tags and documentation) and **Advanced** (optional message settings, user properties and the versions). A folder has **Message** (its name), **Contents**, **Variables**, **Run**, **Documentation** and **Versions**.
+
 | Field | Default | Meaning |
 |---|---|---|
 | **Topic** | – (required) | where to publish. Variables yes, wildcards (`*`, `>`) no. One line: **Enter** adds nothing, **Tab** moves on. |
 | **Name** | the topic | your own name stays once you typed it |
 | **Payload** | a small sample | JSON editor: **Valid / Invalid JSON** status, **Upload** (a JSON file replaces the payload, e.g. one from **Download JSON** in the Live Subscriber), **Format**, **(?)** lists all expressions. Up to 10 MB. Placeholders may also stand outside strings: `"qty": {{qty}}` |
-| **Documentation** | – | section **Documentation** (test cases and folders): what the test is for, with headings, lists, links and tables. Kept as Markdown – **Export as Markdown** saves it as a `.md` file named after the test case |
-| **Delivery Mode** | Persistent | **Persistent (Guaranteed)**: passes when the broker acknowledges. **Direct**: passes when sent. |
+| **Documentation** | – | section **Documentation**, below the tags (test cases and folders): what the test is for, with headings, lists, links and tables. Kept as Markdown – **Export as Markdown** saves it as a `.md` file named after the test case |
+| **Delivery Mode** | Persistent | section **Advanced**, like the next four rows. **Persistent (Guaranteed)**: passes when the broker acknowledges. **Direct**: passes when sent. |
 | **Correlation ID** | `{{uuid}}` | set on the message |
 | **Content Type** | `application/json` | empty = detected from the payload |
 | **ACK Timeout (ms)** | 5000 | how long to wait for the acknowledgement |
 | **Time to Live (ms)**, **Priority**, **DMQ Eligible** | empty | empty = no expiry / broker default |
-| **Default Broker** | – | section **Run** (test cases and folders): the broker **Run** starts on without asking – see [Default broker](#default-broker) |
-| **User Properties** | – | name, type and value of SMF user properties; values may use variables; an empty type is detected (`42` Integer, `true` Boolean, else String) |
+| **Default Broker** | – | section **Run** (test cases and folders): the broker **Run** starts on without asking – see [Default broker and run settings](#default-broker-and-run-settings) |
+| **Repetitions**, **Delay Between Messages (ms)**, **Stop on First Failure** | – | section **Run** (test cases and folders): what the [advanced settings](#advanced-settings) of **Run** start with – see [Default broker and run settings](#default-broker-and-run-settings) |
+| **User Properties** | – | section **Advanced**: name, type and value of SMF user properties; values may use variables; an empty type is detected (`42` Integer, `true` Boolean, else String) |
 | **Variables** | – | values for this test case only – they win over all others |
-| **Tags** | – | words to find and run test cases by, e.g. `smoke`, `regression` (test cases and folders). Type a word and press Enter, a comma or a blank: it becomes a colored pill; × removes it. Tags already in use are suggested while typing, and the value help icon lists them all (with how many test cases use each) to tick. Stored in lower case; one word each (letters, digits, `.` `_` `-`) |
+| **Tags** | – | section **Documentation**, at the top: words to find and run test cases by, e.g. `smoke`, `regression` (test cases and folders). Type a word and press Enter, a comma or a blank: it becomes a colored pill; × removes it. Tags already in use are suggested while typing, and the value help icon lists them all (with how many test cases use each) to tick. Stored in lower case; one word each (letters, digits, `.` `_` `-`) |
 
 Save before running – a draft cannot be run.
 
 ### Versions
 
-Every save keeps a **version** (section *Versions* at the bottom of the page): who saved it when, and which fields changed. Select one and click **Restore** to put the test case back to that state – the restore is a version of its own, so you can go back again. The last 50 versions are kept. A test case that someone is editing cannot be restored until the draft is saved or discarded.
+Every save keeps a **version** (section *Advanced* → *Versions* at the bottom of the page): who saved it when, and which fields changed. Select one and click **Restore** to put the test case back to that state – the restore is a version of its own, so you can go back again. The last 50 versions are kept. A test case that someone is editing cannot be restored until the draft is saved or discarded.
 
 ### Tags and editing many test cases at once
 
@@ -288,7 +291,7 @@ Every save keeps a **version** (section *Versions* at the bottom of the page): w
 
    ![Rows selected, the Run button](images/guides/run-1-select.png)
 
-2. Tick the **brokers** (the default broker of the test cases, else those of your last run, are preselected; type in the search field to find one). If the test cases have a usable [default broker](#default-broker), this step is skipped: the run starts at once. The icon shows how a broker logs in: **cloud** = BTP destination, nothing to enter; **key** = direct, enter the **password** (and username if asked) – for this run only.
+2. Tick the **brokers** (the default broker of the test cases, else those of your last run, are preselected; type in the search field to find one). If the test cases have a usable [default broker](#default-broker-and-run-settings), this step is skipped: the run starts at once. The icon shows how a broker logs in: **cloud** = BTP destination, nothing to enter; **key** = direct, enter the **password** (and username if asked) – for this run only.
 3. Optional: open **Advanced settings** (see below). Click **Run**.
 
    ![The run dialog with the advanced settings open](images/guides/run-2-dialog.png)
@@ -299,23 +302,25 @@ Every save keeps a **version** (section *Versions* at the bottom of the page): w
 
 You can close the dialog at any time – the run goes on. **Stop run** ends it early. The run's page in **Test Runs** follows a run in progress by itself (it reads the results again every few seconds) and has **Stop Run** in its header as long as the run is running, so you can stop it from there too.
 
-### Default broker
+### Default broker and run settings
 
 If you always run a test case (or a whole folder) on the same broker, give it a **Default Broker**: open it, **Edit**, choose the broker in the section **Run**, **Save**. A test case without its own default broker uses the one of the nearest folder above it, so one setting on a folder covers everything below.
 
-![The section Run with the default broker of a test case](images/guides/run-4-default-broker.png)
+![The section Run with the default broker and the repetitions of a test case](images/guides/run-4-default-broker.png)
 
 When you click **Run…**:
 
-- **The run starts at once, without the broker list,** if all selected test cases (a folder stands for those inside it) have the same default broker and that broker is active, is a **BTP destination** (nothing to enter) and is **not a production broker**. The dialog opens directly with the progress and says which broker it used. The run is sent once, without the repetitions, pause and order of your last run.
+- **The run starts at once, without the broker list,** if all selected test cases (a folder stands for those inside it) have the same default broker and that broker is active, is a **BTP destination** (nothing to enter) and is **not a production broker**. The dialog opens directly with the progress and says which broker it used. The run uses the run settings of the test cases (see below), else it is sent once, without the repetitions, pause and order of your last run.
 - **The broker list opens as before,** with the default broker already ticked, if that broker needs a password (direct) or is a production broker – a password or a confirmation is always asked for.
 - **The broker list opens as before** if the selected test cases have different default brokers or none, or the broker is no longer active.
 
 To choose other brokers for a single run, clear **Default Broker** on the test case or its folder (or select test cases with different ones).
 
+The section **Run** also takes the **Repetitions**, the **Delay Between Messages (ms)** and **Stop on First Failure** that **Run** starts with – for a test case that is always sent, say, 10 times with 500 ms in between. Like the default broker, an empty field means the value of the nearest folder above; if the selected test cases have different values (or none), the dialog starts with the settings of your last run. With such values the **Advanced settings** of the dialog open by themselves, so you see them and can still change them for this run. A run that starts at once on the default broker uses them too. *Stop on First Failure* counts once it was switched on or off on the test case itself; until then the folder's setting applies.
+
 ### Advanced settings
 
-The settings of your last run are remembered. When one of them is not the default, the panel opens by itself, so you see what the run will send; below it the dialog shows how many messages that makes (and the most a run may have). The limits come from the server.
+The settings of the **Run** section of the test cases are used, else the settings of your last run are remembered. When one of them is not the default, the panel opens by itself, so you see what the run will send; below it the dialog shows how many messages that makes (and the most a run may have). The limits come from the server.
 
 | Setting | Meaning |
 |---|---|

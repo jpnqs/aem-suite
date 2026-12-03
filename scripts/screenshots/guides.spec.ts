@@ -206,7 +206,7 @@ test('guide: run a test and read the result', async ({ page }) => {
   await shot(page, 'results-2-list')
 })
 
-test('guide: the default broker of a test case', async ({ page }) => {
+test('guide: the default broker and run settings of a test case', async ({ page }) => {
   await open(page, `AEMSuiteTestCases-manage&/TestCases(ID=${PING_ID},IsActiveEntity=true)`)
   await expect(page.getByText('Valid JSON').first()).toBeVisible()
   await button(page, 'Edit').click()
@@ -219,8 +219,12 @@ test('guide: the default broker of a test case', async ({ page }) => {
   await broker.press('Alt+ArrowDown')
   // the list of the brokers opens as a table of values
   await page.getByRole('dialog', { name: 'Available Values' }).getByRole('gridcell', { name: 'local-docker', exact: true }).click()
+  // and the repetitions the Run dialog starts with
+  const repetitions = field(page, 'Repetitions')
+  await repetitions.fill('3')
+  await repetitions.press('Tab')
   await page.waitForTimeout(800)
-  await shot(page, 'run-4-default-broker', broker)
+  await shot(page, 'run-4-default-broker', broker, repetitions)
 
   // leave no draft behind: the other pictures edit this test case too
   await button(page, 'Discard Draft').click()
