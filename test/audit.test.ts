@@ -2,9 +2,9 @@ import cds from '@sap/cds'
 import { applyAutomaticRules, RETENTION_USER, trimAuditLog } from '../srv/lib/cleanup/retention'
 import { masked } from '../srv/lib/core/errors'
 import { setConnector } from '../srv/lib/solace/connector'
-import { createActive, fakeBroker, mcpRpc, resetDatabase, runAndWait, startServer, users } from './helpers'
+import { createActive, draft, fakeBroker, mcpRpc, resetDatabase, runAndWait, startServer, users } from './helpers'
 
-const { GET, POST, DELETE: DEL } = startServer()
+const { GET, POST, PATCH, DELETE: DEL } = startServer()
 const { admin, tester } = users
 
 const auditOf = async (filter: string) =>
@@ -26,8 +26,10 @@ describe('audit log, production brokers, secrets, retention', () => {
       expect(created).toMatchObject({ user: 'admin', service: 'AdminService', targetId: broker.ID, name: 'dev' })
       expect(created.details).toContain('url')
       expect(created.details).not.toContain('dev.example')
-      // the codes as words, for the Audit Log app (it shows "Created (CREATE)")
+      // the codes as words, for the Audit Log app (it shows "Created")
       expect(created).toMatchObject({ actionText: 'Created', targetText: 'Broker' })
+      // green, with a link to the broker in the Brokers app
+      expect(created).toMatchObject({ actionCriticality: 3, objectLink: `#AEMSuiteBrokers-manage&/Brokers(ID=${broker.ID},IsActiveEntity=true)`, runLink: null })
       // a draft that is never saved leaves no entry
       await POST('/odata/v4/admin/Brokers', { name: 'never saved' }, admin)
       expect(await auditOf(`name eq 'never saved'`)).toEqual([])
@@ -39,13 +41,51 @@ describe('audit log, production brokers, secrets, retention', () => {
       const [run] = await auditOf(`action eq 'runTests'`)
       expect(run).toMatchObject({ user: 'tester', service: 'TestService' })
       expect(run.details).toMatch(/testCaseIds: 1, brokerIds: 1, .*runId: [0-9a-f-]+/)
+      // a run of its own: the Audit Log app links to it, in blue
+      expect(run).toMatchObject({ target: 'TestRuns', targetText: 'Run', targetId: run.runId, actionCriticality: 5 })
+      expect(run.objectLink).toBe(`#AEMSuiteTestRuns-display&/TestRuns(${run.runId})`)
+      expect(run).toMatchObject({ runLink: run.objectLink, runText: 'Open run' })
       const all = JSON.stringify((await GET('/odata/v4/admin/AuditLog', admin)).data)
       expect(all).not.toContain('top-secret-pw')
 
       await DEL(`/odata/v4/test/TestCases(ID=${tc.ID},IsActiveEntity=true)`, tester)
-      expect(await auditOf(`action eq 'DELETE' and targetId eq '${tc.ID}'`)).toHaveLength(1)
+      const [deleted] = await auditOf(`action eq 'DELETE' and targetId eq '${tc.ID}'`)
+      // red, and no link: the test case is gone
+      expect(deleted).toMatchObject({ actionCriticality: 1, objectLink: null, runLink: null })
       // reading is not logged
       expect(await auditOf(`action eq 'READ'`)).toEqual([])
+    })
+
+    it('has the value helps of the filters (the values in the log) and tells its retention', async () => {
+      const values = async (path: string) => (await GET(`/odata/v4/admin/${path}`, admin)).data.value as Record<string, string>[]
+      expect(await values('AuditUsers')).toEqual(expect.arrayContaining([expect.objectContaining({ ID: 'admin' }), expect.objectContaining({ ID: 'tester' })]))
+      expect(await values('AuditActions')).toEqual(
+        expect.arrayContaining([{ action: 'CREATE', actionText: 'Created' }, { action: 'runTests', actionText: 'Started a run' }])
+      )
+      const objects = await values('AuditObjects')
+      expect(objects).toEqual(expect.arrayContaining([{ target: 'Brokers', targetText: 'Broker' }, { target: 'TestRuns', targetText: 'Run' }]))
+      // one entry per value
+      expect(objects.filter((o) => o.target === 'Brokers')).toHaveLength(1)
+      // the dropdowns do not take over the layout of the log (FE would ask them for "at", "user", ...)
+      const { data: metadata } = await GET('/odata/v4/admin/$metadata', admin)
+      expect(metadata).not.toMatch(/Target="AdminService\.Audit(Actions|Objects)">\s*<Annotation Term="UI\./)
+      expect((await GET('/odata/v4/admin/auditRetentionDays()', admin)).data.value).toBe(365)
+      // reading it is not logged
+      expect(await auditOf(`action eq 'auditRetentionDays'`)).toEqual([])
+    })
+
+    it('shows an entry with its title, the changes one per line and the history of its object', async () => {
+      // edit the broker in a draft and save it: one UPDATE entry with the changed fields
+      await draft.edit(POST, 'admin', 'Brokers', broker.ID, admin)
+      await PATCH(`/odata/v4/admin/Brokers(ID=${broker.ID},IsActiveEntity=false)`, { msgVpn: 'vpn2', url: 'dev2.example' }, admin)
+      await draft.activate(POST, 'admin', 'Brokers', broker.ID, admin)
+      const [changed] = await auditOf(`target eq 'Brokers' and action eq 'UPDATE'`)
+      const { data } = await GET(`/odata/v4/admin/AuditLog(${changed.ID})?$select=title,changes&$expand=history($select=action;$orderby=at desc)`, admin)
+      expect(data.title).toBe('Changed · Broker')
+      expect(data.changes.split('\n')).toEqual(expect.arrayContaining(['msgVpn', 'url']))
+      // the broker's own entries only: created, then changed
+      expect(data.history.map((h: { action: string }) => h.action)).toEqual(expect.arrayContaining(['UPDATE', 'CREATE']))
+      expect(data.history.every((h: { action: string }) => ['UPDATE', 'CREATE', 'testConnection'].includes(h.action))).toBe(true)
     })
 
     it('is for administrators only and cannot be changed', async () => {

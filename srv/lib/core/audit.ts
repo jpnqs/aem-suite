@@ -35,7 +35,16 @@ export function registerAudit(srv: cds.Service): void {
   })
 }
 
-type Entry = { user: string; action: string; target: string | null; targetId: string | null; name: string | null; details: string | null; service: string }
+type Entry = {
+  user: string
+  action: string
+  target: string | null
+  targetId: string | null
+  name: string | null
+  details: string | null
+  service: string
+  runId: string | null
+}
 
 function entryOf(srv: cds.Service, req: cds.Request, result: unknown): Entry | undefined {
   const event = req.event
@@ -65,14 +74,18 @@ function entryOf(srv: cds.Service, req: cds.Request, result: unknown): Entry | u
           .filter((k) => !TECHNICAL.has(k) && !SECRET.test(k))
           .join(', ')
     : actionDetails(data, row)
+  // the run an action started or stopped: a run of its own (runTests has no target), else next to the test case
+  const runId = isWrite ? null : (((row?.runId ?? data.runId) as string | undefined) ?? null)
+  const runIsTarget = !!runId && !targetName
   return {
     user: req.user?.id ?? 'unknown',
     action: event,
-    target: targetName,
-    targetId: key ? String(key) : null,
+    target: runIsTarget ? 'TestRuns' : targetName,
+    targetId: runIsTarget ? String(runId) : key ? String(key) : null,
     name: name ? truncate(String(name), columnLength('AuditLog', 'name')) : null,
     details: details ? truncate(details, columnLength('AuditLog', 'details')) : null,
-    service: srv.name
+    service: srv.name,
+    runId: runId ? String(runId) : null
   }
 }
 

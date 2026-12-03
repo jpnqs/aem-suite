@@ -127,6 +127,20 @@
                 }
               },
               "controlConfiguration": {
+                "@com.sap.vocabularies.UI.v1.SelectionFields": {
+                  "filterFields": {
+                    "at": {
+                      "settings": {
+                        "defaultValues": [
+                          {
+                            "operator": "LASTDAYSINCLUDED",
+                            "values": [7]
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
                 "@com.sap.vocabularies.UI.v1.LineItem": {
                   "tableSettings": {
                     "type": "ResponsiveTable"
@@ -155,6 +169,15 @@
               },
               "contextPath": "/AuditLog"
             }
+          }
+        }
+      }
+    },
+    "extends": {
+      "extensions": {
+        "sap.ui.controllerExtensions": {
+          "sap.fe.templates.ListReport.ListReportController#com.aem.suite.auditlog::AuditLogList": {
+            "controllerName": "com.aem.suite.auditlog.ext.RetentionNote"
           }
         }
       }
