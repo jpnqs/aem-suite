@@ -583,6 +583,8 @@ export default class Main extends Controller {
         this.session.ended();
         this.markStopped(`${this.t("status." + status)}: ${data.message}`);
         if (status === "DOWN") MessageBox.warning(this.t("status.lost", [data.message]));
+        // an operator ended it (Server Activity app): say so, the page may have been left alone for a while
+        if (status === "STOPPED_BY_OPERATOR") MessageBox.information(String(data.message));
       }
     }
   }

@@ -29,7 +29,7 @@ service LiveService {
     seq            : Integer;
   }
 
-  /** Subscription state changes: STOPPED (by the user, idle timeout, shutdown), DOWN (dropped by the broker), THROTTLED / RESUMED (message rate). */
+  /** Subscription state changes: STOPPED (by the user, idle timeout, shutdown), STOPPED_BY_OPERATOR (Server Activity app), DOWN (dropped by the broker), THROTTLED / RESUMED (message rate). */
   event subscriptionStatus {
     @ws.context
     subscriptionId : UUID;
