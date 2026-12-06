@@ -304,3 +304,57 @@ The MTA build runs `cds build --production` (which compiles the TypeScript), `no
 - **Memory**: `aem-suite-srv` has 1 GB and `OPTIMIZE_MEMORY: true` (the Node.js buildpack fits the heap to the container). With 512 MB, large payloads ended in "Exited with status 137 (out of memory)".
 - A subscription is closed when the UI has not sent a heartbeat for 5 minutes (tab closed), or on Stop. Limits: 5 subscriptions per user and 100 msg/s or 32 MB/s forwarded per subscription. Payloads over 512 KB reach the live view as a preview; *Save* stores the full message, which the server holds for a while (`maxHeldBytes`). Change these with `cds.aemSuite.subscriptions` in `package.json` (`maxPerUser`, `idleTimeoutMs`, `maxMessagesPerSecond`, `maxBytesPerSecond`, `maxPayloadBytes`, `maxHeldBytes`).
 - **Consume Queue** acknowledges and removes the messages from the queue. **Browse Queue** leaves them on the queue.
+
+## Moving test data to a new system (cutover)
+
+Two scripts in [scripts/cutover](scripts/cutover) copy the content of the HANA database (HDI container `aem-suite-db`) from one Cloud Foundry space to another, for example when the suite moves to a new system line and the test data should come along. The export writes one CSV file per table to `cutover-data/` (git-ignored). The import loads these files into the database of the new space.
+
+| Command | What it does |
+|---|---|
+| `npm run cutover:export` | Exports all tables of the space you are logged in to into `cutover-data/aem-suite-db-<timestamp>/` |
+| `npm run cutover:import:dry` | Shows what the import would do, without writing anything |
+| `npm run cutover:import` | Imports the newest export into the space you are logged in to; skips tables that already contain rows |
+| `npm run cutover:import:replace` | Like `cutover:import`, but deletes the existing rows of the imported tables first |
+| `npm run cutover:clean` | Deletes `cutover-data/` |
+
+### Step by step
+
+1. **Deploy the new system** (`npm run build`, `npm run deploy`). The db deployer creates the tables there.
+2. **Export from the old system:**
+   ```sh
+   cf login                      # org/space of the old system
+   npm run cutover:export
+   ```
+3. **Import into the new system:**
+   ```sh
+   cf login                      # org/space of the new system
+   npm run cutover:import:dry    # check the plan
+   npm run cutover:import        # asks for confirmation, then imports
+   ```
+4. **Check the summary**, then delete the export with `npm run cutover:clean`. The CSV files contain the test data in plain text.
+
+### How it works
+
+- **Connection**: the scripts use your `cf login`. They create a service key (`cutover-export` / `cutover-import`) on the `aem-suite-db` instance, connect to HANA with it over TLS, and delete the key afterwards. The HANA Cloud instance must accept connections from your machine: if *Allowed connections* is limited to BTP, allow your IP address for the time of the cutover.
+- **Format**: one `<TABLE>.csv` per table plus `manifest.json` (column types and row counts). An empty field is NULL, `""` is an empty string. Binary values are base64, timestamps keep their full precision.
+- **Drafts**: draft tables (`*_DRAFTS`, `DRAFT_DRAFTADMINISTRATIVEDATA`) hold unsaved edits and locks of the old system and are not exported.
+- **Safety**: the import shows the target org and space and asks for confirmation. It refuses to import into the space the data came from. Each table is imported in its own transaction and compared with the row count of the manifest. If a table fails, that table is rolled back and the import stops; tables imported before it stay.
+- **Code lists** (`CredentialModes`, `DeliveryModes`, ...) are deployed with the app, so the import skips them because they already contain rows. `cutover:import:replace` overwrites them with the exported rows.
+- **Schema differences**: columns that exist only in the export or only in the new database are listed in the summary. Missing columns get their default value or NULL.
+
+### Options
+
+Pass options after `--`, e.g. `npm run cutover:export -- --tables AEM_SUITE_TESTCASES,AEM_SUITE_BROKERS`.
+
+| Option | Script | Meaning |
+|---|---|---|
+| `--service <name>` | both | HDI container instance (default `aem-suite-db`) |
+| `--tables A,B` / `--exclude A,B` | both | Only these tables / all but these (HANA table names, e.g. `AEM_SUITE_TESTCASES`) |
+| `--out <dir>` | export | Output folder instead of `cutover-data/<service>-<timestamp>` |
+| `--include-drafts` | export | Also export the draft tables |
+| `--in <dir>` | import | Export folder (default: the newest one in `cutover-data/`) |
+| `--yes` | import | No confirmation prompt |
+| `--batch-size <n>` | import | Rows per insert batch (default 500) |
+| `--keep-key` | both | Keep the service key afterwards |
+
+If only `cf8` is installed, set the environment variable `CF_CLI=cf8`.
