@@ -475,3 +475,8 @@ export function touch(id: string, owner: string): boolean {
   sub.lastHeartbeat = Date.now()
   return true
 }
+
+/** True when the live subscription exists and was started by `owner`. */
+export function isSubscriptionOwner(id: string, owner: string): boolean {
+  return subscriptions.get(id)?.owner === owner
+}

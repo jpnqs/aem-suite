@@ -34,26 +34,49 @@ describe('LiveService (websocket)', () => {
   const open: WebSocket[] = []
   afterAll(() => open.forEach((ws) => ws.close()))
 
+  /** a run of the logged-in user 'tester' (or, with another creator, of somebody else) */
+  const runOf = async (createdBy: string) => {
+    const ID = cds.utils.uuid()
+    await INSERT.into('aem.suite.TestRuns').entries({ ID, status: 'RUNNING', totalCount: 1, createdBy })
+    return ID
+  }
+
   it('pushes an event only to the clients in its context', async () => {
     const a = await client()
     const b = await client()
     open.push(a.ws, b.ws)
-    await a.enter('run-a')
-    await b.enter('run-b')
+    const runA = await runOf('tester')
+    const runB = await runOf('tester')
+    await a.enter(runA)
+    await b.enter(runB)
     // outside of any request, like the runner and the broker callbacks
-    await emitLive('runProgress', { runId: 'run-a', status: 'RUNNING', total: 1, done: 1, passed: 1, failed: 0, skipped: 0 })
+    await emitLive('runProgress', { runId: runA, status: 'RUNNING', total: 1, done: 1, passed: 1, failed: 0, skipped: 0 })
     await until(() => a.events.length > 0)
-    expect(a.events).toEqual([expect.objectContaining({ event: 'runProgress', data: expect.objectContaining({ runId: 'run-a', done: 1 }) })])
+    expect(a.events).toEqual([expect.objectContaining({ event: 'runProgress', data: expect.objectContaining({ runId: runA, done: 1 }) })])
     expect(b.events).toEqual([])
   })
 
   it('accepts the app-relative path the apps use (/comaemsuite<app>/ws/live, dev server)', async () => {
     const c = await client('/comaemsuitesubscriber/ws/live')
     open.push(c.ws)
-    await c.enter('sub-1')
-    await emitLive('subscriptionStatus', { subscriptionId: 'sub-1', status: 'STOPPED', message: 'x' })
+    const run = await runOf('tester')
+    await c.enter(run)
+    await emitLive('subscriptionStatus', { subscriptionId: run, status: 'STOPPED', message: 'x' })
     await until(() => c.events.length > 0)
     expect(c.events).toEqual([expect.objectContaining({ event: 'subscriptionStatus', data: expect.objectContaining({ status: 'STOPPED' }) })])
+  })
+
+  it("does not deliver the events of somebody else's run or of an unknown ID", async () => {
+    const c = await client()
+    open.push(c.ws)
+    const foreign = await runOf('alice')
+    const unknown = cds.utils.uuid()
+    await c.enter(foreign)
+    await c.enter(unknown)
+    await emitLive('runProgress', { runId: foreign, status: 'RUNNING', total: 1, done: 1, passed: 1, failed: 0, skipped: 0 })
+    await emitLive('runProgress', { runId: unknown, status: 'RUNNING', total: 1, done: 1, passed: 1, failed: 0, skipped: 0 })
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    expect(c.events.filter((e) => e.event === 'runProgress')).toEqual([])
   })
 })
 
