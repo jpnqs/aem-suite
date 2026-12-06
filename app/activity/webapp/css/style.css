@@ -1,0 +1,61 @@
+/* Server Activity - theme aware (uses SAP theming parameters only) */
+
+.aemPage .sapFDynamicPageContent {
+  background: transparent;
+}
+
+.aemTitleIcon {
+  color: var(--sapContent_IconColor);
+}
+
+.aemHint {
+  color: var(--sapContent_LabelColor);
+  font-size: var(--sapFontSmallSize);
+}
+
+/* the three summary cards side by side, below each other on narrow screens */
+.aemSummary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.aemCard {
+  background: var(--sapGroup_ContentBackground);
+  border: 1px solid var(--sapGroup_ContentBorderColor);
+  border-radius: 0.75rem;
+  box-shadow: var(--sapContent_Shadow0);
+  padding: 1rem;
+}
+
+.aemCardTitle {
+  margin-bottom: 0.75rem;
+}
+
+/* one figure: label left, value right */
+.aemFigure {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 0.25rem 0;
+  border-bottom: 1px solid var(--sapList_BorderColor);
+}
+
+.aemFigure:last-child {
+  border-bottom: none;
+}
+
+.aemFigureValue {
+  font-weight: bold;
+  text-align: end;
+}
+
+.aemBig {
+  font-size: var(--sapFontHeader4Size);
+}
+
+.aemTable {
+  margin-bottom: 1.5rem;
+}

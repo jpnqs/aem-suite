@@ -22,6 +22,7 @@ sap.ui.define(
       { key: "numberranges", group: "configuration", color: "Accent2" },
       { key: "cleanup", group: "operations", color: "Accent7" },
       { key: "auditlog", group: "operations", color: "Accent9" },
+      { key: "activity", group: "operations", color: "Accent2" },
       { key: "help", color: "Accent10" }
     ].map(function (a) {
       return Object.assign({}, Apps.get(a.key), a);
@@ -240,6 +241,8 @@ sap.ui.define(
             return t("line.auditlog");
           case "cleanup":
             return t("line.cleanup");
+          case "activity":
+            return o.serverSubscriptions || o.runningRuns ? t("line.activity", [o.serverSubscriptions || 0, o.runningRuns || 0]) : t("line.activity.none");
           default:
             return t("line.help");
         }

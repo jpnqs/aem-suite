@@ -135,6 +135,10 @@ modules:
           artifacts:
             - comaemsuiteauditlog.zip
           target-path: resources/
+        - name: aem-suite-activity
+          artifacts:
+            - comaemsuiteactivity.zip
+          target-path: resources/
         - name: aem-suite-help
           artifacts:
             - comaemsuitehelp.zip
@@ -271,6 +275,15 @@ modules:
   - name: aem-suite-auditlog
     type: html5
     path: app/auditlog
+    build-parameters:
+      build-result: dist
+      builder: custom
+      commands:
+        - npm run build
+      supported-platforms: []
+  - name: aem-suite-activity
+    type: html5
+    path: app/activity
     build-parameters:
       build-result: dist
       builder: custom

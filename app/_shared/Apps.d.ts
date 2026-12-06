@@ -1,4 +1,4 @@
-export type AppKey = "home" | "testcases" | "runs" | "subscriber" | "messages" | "brokers" | "variables" | "numberranges" | "cleanup" | "auditlog" | "help";
+export type AppKey = "home" | "testcases" | "runs" | "subscriber" | "messages" | "brokers" | "variables" | "numberranges" | "cleanup" | "auditlog" | "activity" | "help";
 
 export interface AppInfo {
   /** launchpad intent, e.g. "AEMSuiteTestRuns-display" */

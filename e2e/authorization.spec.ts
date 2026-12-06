@@ -12,7 +12,7 @@ test.describe('authorization (tester)', () => {
     })
   }
 
-  for (const app of [apps.brokers, apps.variables, apps.numberRanges, apps.cleanup, apps.auditLog]) {
+  for (const app of [apps.brokers, apps.variables, apps.numberRanges, apps.cleanup, apps.auditLog, apps.activity]) {
     test(`cannot open ${app.title}`, async ({ page }) => {
       await openApp(page, app)
       await expectLoadError(page)
@@ -22,7 +22,7 @@ test.describe('authorization (tester)', () => {
   test('the launchpad shows the tiles of the tester apps only', async ({ page }) => {
     await page.goto('/launchpad.html')
     for (const app of [apps.home, apps.testCases, apps.runs, apps.subscriber, apps.messages, apps.help]) await expect(page.getByText(app.title, { exact: true })).toBeVisible()
-    for (const app of [apps.brokers, apps.variables, apps.numberRanges, apps.cleanup, apps.auditLog]) await expect(page.getByText(app.title, { exact: true })).toBeHidden()
+    for (const app of [apps.brokers, apps.variables, apps.numberRanges, apps.cleanup, apps.auditLog, apps.activity]) await expect(page.getByText(app.title, { exact: true })).toBeHidden()
   })
 
   test('admin service is forbidden', async ({ request }) => {
@@ -37,13 +37,13 @@ const ROLES = [
     section: 'Configuration',
     otherSection: 'Operations',
     own: [apps.brokers, apps.variables, apps.numberRanges],
-    other: [apps.cleanup, apps.auditLog]
+    other: [apps.cleanup, apps.auditLog, apps.activity]
   },
   {
     user: 'operator',
     section: 'Operations',
     otherSection: 'Configuration',
-    own: [apps.cleanup, apps.auditLog],
+    own: [apps.cleanup, apps.auditLog, apps.activity],
     other: [apps.brokers, apps.variables, apps.numberRanges]
   }
 ]

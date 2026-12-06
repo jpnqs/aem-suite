@@ -23,7 +23,7 @@ test.describe('home (admin)', () => {
     const operations = group('Operations')
     for (const name of ['Test Cases', 'Test Runs', 'Live Subscriber', 'Saved Messages']) await expect(testing.locator('.aemHomeTile').and(page.getByRole('region', { name, exact: true }))).toBeVisible()
     for (const name of ['Brokers', 'Global Variables', 'Number Ranges']) await expect(configuration.locator('.aemHomeTile').and(page.getByRole('region', { name, exact: true }))).toBeVisible()
-    for (const name of ['Data Cleanup', 'Audit Log']) await expect(operations.locator('.aemHomeTile').and(page.getByRole('region', { name, exact: true }))).toBeVisible()
+    for (const name of ['Data Cleanup', 'Audit Log', 'Server Activity']) await expect(operations.locator('.aemHomeTile').and(page.getByRole('region', { name, exact: true }))).toBeVisible()
     await expect(page.locator('.aemHomeGroup')).toHaveCount(3)
     // Help is the button of the page, not a tile
     await expect(tile(page, 'Help')).toHaveCount(0)

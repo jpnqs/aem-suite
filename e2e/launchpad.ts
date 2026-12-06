@@ -12,6 +12,7 @@ export const apps = {
   numberRanges: { intent: 'AEMSuiteNumberRanges-manage', title: 'AEM Suite – Number Ranges' },
   cleanup: { intent: 'AEMSuiteCleanup-manage', title: 'AEM Suite – Data Cleanup' },
   auditLog: { intent: 'AEMSuiteAuditLog-display', title: 'AEM Suite – Audit Log' },
+  activity: { intent: 'AEMSuiteActivity-display', title: 'AEM Suite – Server Activity' },
   help: { intent: 'AEMSuiteHelp-display', title: 'AEM Suite – Help' }
 } as const
 

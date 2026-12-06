@@ -11,6 +11,7 @@ sap.ui.define(["module", "./Navigation"], function (module, Navigation) {
     numberranges: "number-ranges-configurator",
     cleanup: "12-clean-up-old-data-operator",
     auditlog: "13-audit-log-operator",
+    activity: "14-server-activity-operator",
     folders: "4-organize-test-cases-in-folders",
     testcases: "5-create-and-edit-a-test-case",
     run: "6-run-tests",

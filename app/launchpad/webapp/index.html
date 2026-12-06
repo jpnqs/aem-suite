@@ -89,6 +89,14 @@
           applicationType: "URL",
           url: "../comaemsuiteauditlog/"
         },
+        "AEMSuiteActivity-display": {
+          title: "AEM Suite – Server Activity",
+          description: "Operations · Live subscriptions and runs, stop any",
+          icon: "sap-icon://performance",
+          additionalInformation: "SAPUI5.Component=com.aem.suite.activity",
+          applicationType: "URL",
+          url: "../comaemsuiteactivity/"
+        },
         "AEMSuiteHelp-display": {
           title: "AEM Suite – Help",
           description: "Everyone · How to use the suite",
@@ -138,7 +146,8 @@
       "AEMSuiteVariables-manage": "configurator",
       "AEMSuiteNumberRanges-manage": "configurator",
       "AEMSuiteCleanup-manage": "operator",
-      "AEMSuiteAuditLog-display": "operator"
+      "AEMSuiteAuditLog-display": "operator",
+      "AEMSuiteActivity-display": "operator"
     };
     var TITLE_OF = {};
     Object.keys(window["sap-ushell-config"].applications).forEach(function (intent) {

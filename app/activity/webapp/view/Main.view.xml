@@ -1,0 +1,167 @@
+<mvc:View
+  controllerName="com.aem.suite.activity.controller.Main"
+  xmlns:mvc="sap.ui.core.mvc"
+  xmlns:core="sap.ui.core"
+  xmlns="sap.m"
+  xmlns:f="sap.f"
+  displayBlock="true"
+  height="100%">
+  <f:DynamicPage id="page" class="aemPage sapUiResponsiveContentPadding">
+    <f:title>
+      <f:DynamicPageTitle>
+        <f:heading>
+          <HBox alignItems="Center">
+            <core:Icon src="sap-icon://performance" size="1.5rem" color="Default" class="sapUiSmallMarginEnd aemTitleIcon" />
+            <Title text="{i18n>view.title}" />
+          </HBox>
+        </f:heading>
+        <f:expandedContent>
+          <Text text="{i18n>view.subtitle}" />
+        </f:expandedContent>
+        <f:actions>
+          <Text id="updated" text="{act>/updatedText}" class="aemHint sapUiSmallMarginEnd" />
+          <ToggleButton
+            id="pause"
+            text="{= ${act>/paused} ? ${i18n>view.resume} : ${i18n>view.pause} }"
+            icon="{= ${act>/paused} ? 'sap-icon://media-play' : 'sap-icon://media-pause' }"
+            pressed="{act>/paused}"
+            type="Transparent"
+            press=".onPause" />
+          <Button id="refresh" text="{i18n>view.refresh}" icon="sap-icon://refresh" type="Transparent" press=".onRefresh" />
+          <Button text="{i18n>view.help}" type="Transparent" icon="sap-icon://sys-help" press=".onHelp" />
+        </f:actions>
+      </f:DynamicPageTitle>
+    </f:title>
+    <f:content>
+      <VBox renderType="Bare">
+        <MessageStrip text="{act>/error}" type="Error" showIcon="true" visible="{= !!${act>/error} }" class="sapUiSmallMarginBottom" />
+
+        <!-- summary: totals, limits and usage, server -->
+        <HBox renderType="Bare" class="aemSummary" items="{path: 'act>/summary', templateShareable: false}">
+          <VBox renderType="Bare" class="aemCard">
+            <Title text="{act>title}" level="H3" class="aemCardTitle" />
+            <VBox renderType="Bare" items="{path: 'act>figures', templateShareable: false}">
+              <HBox renderType="Bare" class="aemFigure">
+                <Label text="{act>label}" wrapping="true" />
+                <Text text="{act>value}" class="aemFigureValue" />
+              </HBox>
+            </VBox>
+          </VBox>
+        </HBox>
+
+        <!-- live subscriptions -->
+        <Table
+          id="subscriptions"
+          class="aemTable"
+          items="{path: 'act>/subscriptions', templateShareable: false}"
+          noDataText="{i18n>subscriptions.none}"
+          popinLayout="GridSmall">
+          <headerToolbar>
+            <OverflowToolbar>
+              <Title text="{act>/subscriptionsTitle}" level="H2" />
+              <ToolbarSpacer />
+              <Button
+                id="stopAllSubscriptions"
+                text="{i18n>subscriptions.stopAll}"
+                icon="sap-icon://stop"
+                type="Reject"
+                enabled="{= ${act>/stoppableSubscriptions} > 0 }"
+                press=".onStopAllSubscriptions" />
+            </OverflowToolbar>
+          </headerToolbar>
+          <columns>
+            <Column><Text text="{i18n>col.user}" /></Column>
+            <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>col.source}" /></Column>
+            <Column><Text text="{i18n>col.state}" /></Column>
+            <Column hAlign="End"><Text text="{i18n>col.messages}" /></Column>
+            <Column hAlign="End"><Text text="{i18n>col.rate}" /></Column>
+            <Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>col.running}" /></Column>
+            <Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>col.activity}" /></Column>
+            <Column hAlign="End" width="6rem"><Text text="{i18n>col.stop}" /></Column>
+          </columns>
+          <items>
+            <ColumnListItem>
+              <cells>
+                <ObjectIdentifier title="{act>userName}" text="{act>user}" />
+                <ObjectIdentifier title="{act>brokerName}" text="{act>sourceText}" />
+                <VBox renderType="Bare">
+                  <ObjectStatus text="{act>stateText}" state="{act>stateState}" icon="{act>stateIcon}" />
+                  <Text text="{act>statusMessage}" visible="{= !!${act>statusMessage} }" class="aemHint" />
+                </VBox>
+                <VBox renderType="Bare" alignItems="End">
+                  <Text text="{act>messagesText}" />
+                  <ObjectStatus text="{act>droppedText}" state="Warning" visible="{= ${act>dropped} > 0 }" />
+                </VBox>
+                <Text text="{act>rateText}" />
+                <VBox renderType="Bare">
+                  <Text text="{act>runningText}" />
+                  <Text text="{act>startedText}" class="aemHint" />
+                </VBox>
+                <VBox renderType="Bare">
+                  <Text text="{act>lastMessageText}" />
+                  <Text text="{act>heartbeatText}" class="aemHint" />
+                </VBox>
+                <Button
+                  text="{i18n>sub.stop}"
+                  icon="sap-icon://stop"
+                  type="Reject"
+                  enabled="{= !!${act>subscriptionId} }"
+                  press=".onStopSubscription" />
+              </cells>
+            </ColumnListItem>
+          </items>
+        </Table>
+
+        <!-- running test runs -->
+        <Table
+          id="runs"
+          class="aemTable"
+          items="{path: 'act>/runs', templateShareable: false}"
+          noDataText="{i18n>runs.none}"
+          popinLayout="GridSmall">
+          <headerToolbar>
+            <OverflowToolbar>
+              <Title text="{act>/runsTitle}" level="H2" />
+              <ToolbarSpacer />
+              <Button
+                id="stopAllRuns"
+                text="{i18n>runs.stopAll}"
+                icon="sap-icon://stop"
+                type="Reject"
+                enabled="{= ${act>/runs}.length > 0 }"
+                press=".onStopAllRuns" />
+            </OverflowToolbar>
+          </headerToolbar>
+          <columns>
+            <Column><Text text="{i18n>col.user}" /></Column>
+            <Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>col.run}" /></Column>
+            <Column width="14rem"><Text text="{i18n>col.progress}" /></Column>
+            <Column hAlign="End"><Text text="{i18n>col.rate}" /></Column>
+            <Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>col.brokers}" /></Column>
+            <Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>col.running}" /></Column>
+            <Column hAlign="End" width="6rem"><Text text="{i18n>col.stop}" /></Column>
+          </columns>
+          <items>
+            <ColumnListItem>
+              <cells>
+                <ObjectIdentifier title="{act>userName}" text="{act>user}" />
+                <Link text="{act>summary}" press=".onOpenRun" wrapping="true" />
+                <VBox renderType="Bare">
+                  <ProgressIndicator percentValue="{act>percent}" displayValue="{act>progressText}" state="{act>progressState}" displayOnly="true" />
+                  <Text text="{act>countsText}" class="aemHint" />
+                </VBox>
+                <Text text="{act>rateText}" />
+                <Text text="{act>brokers}" />
+                <VBox renderType="Bare">
+                  <Text text="{act>runningText}" />
+                  <Text text="{act>startedText}" class="aemHint" />
+                </VBox>
+                <Button text="{i18n>run.stop}" icon="sap-icon://stop" type="Reject" press=".onStopRun" />
+              </cells>
+            </ColumnListItem>
+          </items>
+        </Table>
+      </VBox>
+    </f:content>
+  </f:DynamicPage>
+</mvc:View>
