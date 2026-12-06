@@ -459,6 +459,10 @@ entity AuditLog : cuid {
     when 'countDown'      then 'Gave a number back'
     when 'start'          then 'Started a subscription'
     when 'stop'           then 'Stopped a subscription'
+    when 'stopSubscription'     then 'Stopped a subscription (operator)'
+    when 'stopRun'              then 'Stopped a run (operator)'
+    when 'stopAllSubscriptions' then 'Stopped all subscriptions'
+    when 'stopAllRuns'          then 'Stopped all runs'
     else action
   end;
   targetText : String(60) = case target
