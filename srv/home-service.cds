@@ -48,6 +48,8 @@ service HomeService {
     savedMessages     : Integer;
     /** live subscriptions of this user */
     liveSubscriptions : Integer;
+    /** role Operator: the live subscriptions of all users (Server Activity app) */
+    serverSubscriptions : Integer;
   }
 
   function overview() returns Overview;

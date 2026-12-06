@@ -8,13 +8,13 @@ import { columnLength } from './model'
  * fields, and of an action only the parameters that tell what it was done to.
  */
 
-const SERVICES = ['AdminService', 'TestService', 'CleanupService', 'SubscribeService', 'TestAgentService']
+const SERVICES = ['AdminService', 'TestService', 'CleanupService', 'SubscribeService', 'TestAgentService', 'ActivityService']
 
 /** actions that change nothing (or would flood the log) */
 const NOT_LOGGED = new Set(['preview', 'templateHints', 'heartbeat', 'draftEdit', 'draftPrepare', 'moveBefore', 'exportNodes', 'exportConfig', 'previewTestCase'])
 
 /** parameters of actions that are worth a line: what was run, imported, cleaned up (values short, lists counted) */
-const ACTION_PARAMS = ['ids', 'testCaseIds', 'brokerIds', 'runId', 'parentId', 'dryRun', 'sourceType', 'queue', 'topics', 'name', 'ruleName', 'id']
+const ACTION_PARAMS = ['ids', 'testCaseIds', 'brokerIds', 'runId', 'parentId', 'dryRun', 'sourceType', 'queue', 'topics', 'name', 'ruleName', 'id', 'subscriptionId']
 
 /** never in the log, not even their names' values */
 const SECRET = /password|credential|secret|token/i

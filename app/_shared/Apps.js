@@ -18,6 +18,7 @@ sap.ui.define([], function () {
     numberranges: { intent: "AEMSuiteNumberRanges-manage", icon: "sap-icon://numbered-text", role: "configurator" },
     cleanup: { intent: "AEMSuiteCleanup-manage", icon: "sap-icon://eraser", role: "operator" },
     auditlog: { intent: "AEMSuiteAuditLog-display", icon: "sap-icon://history", role: "operator" },
+    activity: { intent: "AEMSuiteActivity-display", icon: "sap-icon://performance", role: "operator" },
     help: { intent: "AEMSuiteHelp-display", icon: "sap-icon://sys-help", role: null }
   };
 

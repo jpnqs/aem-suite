@@ -4,6 +4,7 @@ import { config } from '../core/config'
 import { BrokerConnection, loadBroker, resolveConnection } from '../broker/resolve'
 import { errMsg, httpError, truncateBytes } from '../core/errors'
 import { emitLive } from '../core/live'
+import { RateMeter } from '../core/rate-meter'
 import { readMessage, SolaceSession, sol } from './session'
 
 const LOG = cds.log('aem-subscribe')
@@ -42,6 +43,16 @@ interface Subscription {
   /** payload bytes forwarded in the current window */
   windowBytes: number
   throttled: boolean
+  // ---- figures of the Server Activity app
+  /** payload bytes of the messages shown */
+  bytes: number
+  /** messages skipped because of the rate limits (topic subscriptions and queue browsers) */
+  dropped: number
+  lastMessageAt?: Date
+  /** messages per second, last 10 s */
+  rate: RateMeter
+  /** the last status event: THROTTLED, RESUMED */
+  lastStatus?: { status: string; message: string; at: Date }
   session: SubscriberSession
   flow?: solace.MessageConsumer | solace.QueueBrowser
 }
@@ -54,6 +65,30 @@ export interface SubscriptionInfo {
   source: string
   startedAt: string
   messageCount: number
+}
+
+/** A live subscription as the Server Activity app shows it (every user's). */
+export interface SubscriptionActivity {
+  subscriptionId: string | null
+  owner: string
+  brokerId: string
+  /** null while connecting (the broker is not loaded yet) */
+  brokerName: string | null
+  sourceType: SourceType
+  source: string
+  /** CONNECTING, ACTIVE, THROTTLED */
+  state: 'CONNECTING' | 'ACTIVE' | 'THROTTLED'
+  startedAt: string
+  messageCount: number
+  bytes: number
+  dropped: number
+  messagesPerSecond: number
+  lastMessageAt: string | null
+  lastHeartbeatAt: string | null
+  /** when the idle timeout closes it, unless the page sends a heartbeat before */
+  idleClosesAt: string | null
+  statusMessage: string | null
+  statusAt: string | null
 }
 
 /** What the hub needs of a broker session - SolaceSession, or a fake in tests. */
@@ -82,6 +117,8 @@ const held = new Map<string, { owner: string; payload: string; bytes: number }>(
 let heldBytes = 0
 /** subscriptions being opened, per owner - they count against the limit while connecting */
 const starting = new Map<string, number>()
+/** the same, with what they are opening (Server Activity app) */
+const connecting = new Map<string, { owner: string; brokerId: string; sourceType: SourceType; sources: string[]; startedAt: Date }>()
 let sweeper: NodeJS.Timeout | undefined
 
 const SWEEP_INTERVAL_MS = 30 * 1000
@@ -99,9 +136,12 @@ export async function startSubscription(req: StartRequest): Promise<string> {
   const own = [...subscriptions.values()].filter((s) => s.owner === req.owner).length + (starting.get(req.owner) ?? 0)
   if (own >= maxPerUser) throw httpError(429, `Maximum of ${maxPerUser} parallel subscriptions reached`)
   starting.set(req.owner, (starting.get(req.owner) ?? 0) + 1)
+  const token = cds.utils.uuid()
+  connecting.set(token, { owner: req.owner, brokerId: req.brokerId, sourceType: req.sourceType, sources, startedAt: new Date() })
   try {
     return await open(req, sources)
   } finally {
+    connecting.delete(token)
     const left = (starting.get(req.owner) ?? 1) - 1
     if (left) starting.set(req.owner, left)
     else starting.delete(req.owner)
@@ -148,6 +188,9 @@ async function open(req: StartRequest, sources: string[]): Promise<string> {
     windowCount: 0,
     windowBytes: 0,
     throttled: false,
+    bytes: 0,
+    dropped: 0,
+    rate: new RateMeter(),
     session
   }
 
@@ -184,6 +227,66 @@ export async function stopSubscription(id: string, owner: string): Promise<void>
   if (!sub) return
   if (sub.owner !== owner) throw httpError(403, 'Not your subscription')
   await close(sub, 'STOPPED', 'Stopped by user')
+}
+
+/**
+ * Stops anyone's subscription (Server Activity app, role Operator). The owner's page shows who stopped it.
+ * False when it is gone already.
+ */
+export async function stopSubscriptionByOperator(id: string, operator: string): Promise<boolean> {
+  const sub = subscriptions.get(id)
+  if (!sub) return false
+  await close(sub, 'STOPPED_BY_OPERATOR', `Stopped by operator ${operator}`)
+  return true
+}
+
+/** Every user's subscriptions with their figures, the ones still connecting first (Server Activity app). */
+export function subscriptionActivity(): SubscriptionActivity[] {
+  const { idleTimeoutMs } = cfg()
+  const opening: SubscriptionActivity[] = [...connecting.values()].map((c) => ({
+    subscriptionId: null,
+    owner: c.owner,
+    brokerId: c.brokerId,
+    brokerName: null,
+    sourceType: c.sourceType,
+    source: c.sources.join(', '),
+    state: 'CONNECTING',
+    startedAt: c.startedAt.toISOString(),
+    messageCount: 0,
+    bytes: 0,
+    dropped: 0,
+    messagesPerSecond: 0,
+    lastMessageAt: null,
+    lastHeartbeatAt: null,
+    idleClosesAt: null,
+    statusMessage: null,
+    statusAt: null
+  }))
+  const open: SubscriptionActivity[] = [...subscriptions.values()].map((s) => ({
+    subscriptionId: s.id,
+    owner: s.owner,
+    brokerId: s.brokerId,
+    brokerName: s.brokerName,
+    sourceType: s.sourceType,
+    source: s.sources.join(', '),
+    state: s.throttled ? 'THROTTLED' : 'ACTIVE',
+    startedAt: s.startedAt.toISOString(),
+    messageCount: s.messageCount,
+    bytes: s.bytes,
+    dropped: s.dropped,
+    messagesPerSecond: s.rate.perSecond(),
+    lastMessageAt: s.lastMessageAt?.toISOString() ?? null,
+    lastHeartbeatAt: new Date(s.lastHeartbeat).toISOString(),
+    idleClosesAt: new Date(s.lastHeartbeat + idleLimit(s, idleTimeoutMs)).toISOString(),
+    statusMessage: s.lastStatus?.message ?? null,
+    statusAt: s.lastStatus?.at.toISOString() ?? null
+  }))
+  return [...opening, ...open]
+}
+
+/** Full payloads held for "Save" against their limit (Server Activity app). */
+export function heldPayloadUsage(): { bytes: number; max: number } {
+  return { bytes: heldBytes, max: cfg().maxHeldBytes }
 }
 
 export function listSubscriptions(owner: string): SubscriptionInfo[] {
@@ -250,6 +353,7 @@ function forward(sub: Subscription, m: solace.Message, deferrable = false): 'sen
     LOG.warn('Cannot read message', e)
     sub.windowCount++
     sub.messageCount++
+    sub.dropped++
     return 'dropped'
   }
   const size = Buffer.byteLength(msg.payload)
@@ -259,6 +363,9 @@ function forward(sub: Subscription, m: solace.Message, deferrable = false): 'sen
   sub.windowCount++
   sub.windowBytes += size
   sub.messageCount++
+  sub.bytes += size
+  sub.lastMessageAt = msg.receivedAt
+  sub.rate.add()
 
   let payload = msg.payload
   // a large payload would overload the websocket, the approuter and the browser: they get a preview only
@@ -293,6 +400,7 @@ function throttle(sub: Subscription, deferrable: boolean, limit: string): 'defer
   }
   if (deferrable) return 'deferred'
   sub.messageCount++
+  sub.dropped++
   return 'dropped'
 }
 
@@ -336,17 +444,16 @@ async function close(sub: Subscription, state: string, message: string) {
 }
 
 function status(sub: Subscription, state: string, message: string) {
+  sub.lastStatus = { status: state, message, at: new Date() }
   return emitLive('subscriptionStatus', { subscriptionId: sub.id, status: state, message })
 }
 
 function ensureSweeper() {
   if (sweeper) return
   sweeper = setInterval(() => {
-    const { idleTimeoutMs, consumeIdleTimeoutMs } = cfg()
+    const { idleTimeoutMs } = cfg()
     for (const sub of subscriptions.values()) {
-      // a consumer removes messages from the queue: it stops soon after the page is gone
-      const limit = sub.sourceType === 'QUEUE_CONSUME' ? Math.min(consumeIdleTimeoutMs, idleTimeoutMs) : idleTimeoutMs
-      if (Date.now() - sub.lastHeartbeat > limit) void close(sub, 'STOPPED', 'No heartbeat from client (idle timeout)')
+      if (Date.now() - sub.lastHeartbeat > idleLimit(sub, idleTimeoutMs)) void close(sub, 'STOPPED', 'No heartbeat from client (idle timeout)')
     }
     if (!subscriptions.size && sweeper) {
       clearInterval(sweeper)
@@ -354,6 +461,11 @@ function ensureSweeper() {
     }
   }, SWEEP_INTERVAL_MS)
   sweeper.unref()
+}
+
+/** How long a subscription lives without heartbeat: a consumer removes messages from the queue, it stops soon after the page is gone. */
+function idleLimit(sub: Subscription, idleTimeoutMs: number): number {
+  return sub.sourceType === 'QUEUE_CONSUME' ? Math.min(cfg().consumeIdleTimeoutMs, idleTimeoutMs) : idleTimeoutMs
 }
 
 /** Client heartbeat - keeps the subscription from being idle-closed. */

@@ -1,6 +1,6 @@
 import cds from '@sap/cds'
 import { Brokers, ReceivedMessages, TestCases, TestRuns } from '#cds-models/aem/suite'
-import { listSubscriptions } from './lib/solace/subscription-hub'
+import { listSubscriptions, subscriptionActivity } from './lib/solace/subscription-hub'
 import { runOutcome } from './lib/runs/test-runner'
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -71,7 +71,8 @@ export default class HomeService extends cds.ApplicationService {
         brokersUntested: brokers.filter((b) => !b.lastConnectionStatus).length,
         failingBrokers: brokers.filter((b) => b.lastConnectionStatus === 'ERROR').map((b) => b.name),
         savedMessages,
-        liveSubscriptions: listSubscriptions(user).length
+        liveSubscriptions: listSubscriptions(user).length,
+        serverSubscriptions: operator ? subscriptionActivity().length : null
       }
     })
     return super.init()
