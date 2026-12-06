@@ -9,6 +9,7 @@ import { loadTree } from '../testcases/tree'
 import { TemplateError } from '../template/resolve'
 import { config } from '../core/config'
 import { emitLive } from '../core/live'
+import { RateMeter } from '../core/rate-meter'
 import { columnLength } from '../core/model'
 import { addBrokerDailyStats, nextHistory, safely } from './trends'
 
@@ -30,6 +31,24 @@ export function waitForRun(runId: string): Promise<void> {
 }
 
 /** The runs the runner of this server still works on (the data cleanup leaves them alone). */
+/** The live counts of the runs this server executes (Server Activity app). */
+const liveProgress = new Map<string, RunProgress>()
+
+export interface RunActivity {
+  total: number
+  done: number
+  passed: number
+  failed: number
+  skipped: number
+  /** messages sent per second, last 10 s */
+  messagesPerSecond: number
+}
+
+/** The counts of a run in progress on this server, undefined when it does not run here (any more). */
+export function runActivity(runId: string): RunActivity | undefined {
+  return liveProgress.get(runId)?.activity()
+}
+
 export function activeRunIds(): string[] {
   return [...activeRuns.keys()]
 }
@@ -102,7 +121,8 @@ export async function cancelRun(runId: string, user: { id: string; is(role: stri
   if (!run) throw httpError(404, 'Run not found')
   if (run.createdBy !== user.id && !user.is('Operator')) throw httpError(403, 'Only the user who started the run (or an operator) can stop it')
   if (run.status !== 'RUNNING' || !activeRuns.has(runId)) throw httpError(409, 'The run is not running (any more)')
-  cancelledRuns.set(runId, 'Skipped: the run was stopped')
+  // someone else's run: the skipped results tell its user who stopped it
+  cancelledRuns.set(runId, run.createdBy === user.id ? 'Skipped: the run was stopped' : `Skipped: the run was stopped by operator ${user.id}`)
   abortRun(runId)
 }
 
@@ -288,6 +308,7 @@ function executeRunInBackground(runId: string, jwt?: string, credentials: Creden
       credentials.clear()
       activeRuns.delete(runId)
       cancelledRuns.delete(runId)
+      liveProgress.delete(runId)
     })
   activeRuns.set(runId, p)
   return p
@@ -304,11 +325,18 @@ class RunProgress {
   private lastEmit = 0
   private trailing?: NodeJS.Timeout
   private lastResultId?: string
+  private readonly rate = new RateMeter()
 
   constructor(
     private readonly runId: string,
     private readonly total: number
-  ) {}
+  ) {
+    liveProgress.set(runId, this)
+  }
+
+  activity(): RunActivity {
+    return { total: this.total, ...this.counts, messagesPerSecond: this.rate.perSecond() }
+  }
 
   /** Stores the result of one test case on one broker. */
   async finish(r: PendingResult, status: Outcome['status'], data: Record<string, unknown>): Promise<void> {
@@ -316,6 +344,7 @@ class RunProgress {
     outcomes.push({ status, broker: r.brokerName, error: data.errorMessage as string | undefined })
     this.perTestCase.set(r.testCase_ID, outcomes)
     this.counts.done++
+    this.rate.add()
     if (status === 'PASSED') this.counts.passed++
     else this.counts.failed++
     await cds.db.tx(() => UPDATE(RunResults, r.ID).with({ status, executedAt: new Date().toISOString(), ...data }))
