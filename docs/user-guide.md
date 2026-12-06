@@ -32,7 +32,8 @@ Every chapter starts with the clicks, step by step (the element to click is fram
 - [11. Use an AI assistant (MCP)](#11-use-an-ai-assistant-mcp)
 - [12. Clean up old data (Operator)](#12-clean-up-old-data-operator)
 - [13. Audit log (Operator)](#13-audit-log-operator)
-- [14. Tips and troubleshooting](#14-tips-and-troubleshooting)
+- [14. Server activity (Operator)](#14-server-activity-operator)
+- [15. Tips and troubleshooting](#15-tips-and-troubleshooting)
 
 ---
 
@@ -67,6 +68,7 @@ Every chapter starts with the clicks, step by step (the element to click is fram
 | **Number Ranges** | document numbers (like SAP) for your messages | Configurator |
 | **Data Cleanup** | delete old runs, messages and setups | Operator |
 | **Audit Log** | who changed or did what (read only) | Operator |
+| **Server Activity** | live subscriptions and runs of all users, stop any of them | Operator |
 | **Help** | this guide, with a search | everyone |
 
 On **Home** the tiles are grouped into **Testing**, **Configuration** (brokers, global variables, number ranges) and **Operations** (data cleanup, audit log). **Needs attention** lists what is wrong (failed results, a broker whose connection test failed); **OK** hides a notice until the situation changes, **Show again** brings it back.
@@ -611,7 +613,19 @@ When you save a rule, tick **Apply automatically every day**: the server then cl
 
 **Audit Log** lists who changed or did what, newest first: saving and deleting brokers, variables, number ranges, test cases and cleanup rules, runs started and stopped, connection tests, imports, copies, cleanups and live subscriptions – with the user, the time, the object and its name. For a change it names the fields that were changed, for an action what it was done to (e.g. *testCaseIds: 12, brokerIds: 2*). It never holds values: no payloads, no passwords. Only successful changes are listed. Filter by user, action, object or time.
 
-## 14. Tips and troubleshooting
+## 14. Server activity (Operator)
+
+**Server Activity** shows what runs on the server right now, for all users. It refreshes every 5 seconds while the tab is visible; **Pause** stops that, **Refresh** loads at once.
+
+- **Right now:** live subscriptions and the messages they receive per second, running test runs and the messages they send per second.
+- **Limits and usage:** subscriptions per user (and the busiest user), the memory for full payloads kept for *Save*, running runs against their limit, the rate limit of a subscription and the idle timeout.
+- **Server:** how long it has been running, its memory and the open WebSocket connections (Live Subscriber pages, Run dialogs).
+- **Live Subscriptions:** who, broker and topics or queue, state (*Connecting*, *Active*, *Throttled* – too many messages, some are not shown), messages and bytes received, messages dropped by the rate limit, the rate over the last 10 seconds, how long it runs, the last message and the last heartbeat of its page. A subscription whose page is closed ends at the idle timeout; the row says when.
+- **Running Test Runs:** who, the run (opens it in Test Runs), progress with passed / failed / skipped, the rate, the brokers and how long it runs.
+
+**Stop** ends one subscription or run, **Stop All** every one in the table – both ask first and are written to the audit log. The user's Live Subscriber says *Stopped by operator …*; a stopped run skips what was not sent yet, with *stopped by operator …* as the reason.
+
+## 15. Tips and troubleshooting
 
 | Message / situation | What to do |
 |---|---|

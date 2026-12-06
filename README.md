@@ -127,7 +127,7 @@ The suite offers an MCP endpoint (`/mcp/agent`). Connect GitHub Copilot, Claude 
 | use variables, SAP-like numbers and test data | [10. Variables and templates](docs/user-guide.md#10-variables-and-templates) · [Number ranges](docs/user-guide.md#number-ranges-configurator) · [faker](docs/user-guide.md#test-data-with-faker) |
 | let an AI assistant plan and run tests | [11. Use an AI assistant](docs/user-guide.md#11-use-an-ai-assistant-mcp) |
 | delete old runs and messages | [12. Clean up old data](docs/user-guide.md#12-clean-up-old-data-operator) |
-| fix an error message | [14. Tips and troubleshooting](docs/user-guide.md#14-tips-and-troubleshooting) |
+| fix an error message | [15. Tips and troubleshooting](docs/user-guide.md#15-tips-and-troubleshooting) |
 
 ## Technology
 
@@ -148,7 +148,7 @@ npm run docs:screenshots
 ## Architecture
 
 ```
-Browser ── approuter (XSUAA, websockets) ──┬─ /odata/v4/{admin,audit,cleanup,test,subscribe,help,home}  OData V4
+Browser ── approuter (XSUAA, websockets) ──┬─ /odata/v4/{admin,audit,activity,cleanup,test,subscribe,help,home}  OData V4
                                            ├─ /mcp/agent                        MCP for AI assistants (OAuth login via XSUAA)
                                            └─ /ws/live                          WebSocket (run progress, live messages)
 CAP srv (TypeScript)
@@ -167,7 +167,7 @@ HANA Cloud · Destination service · XSUAA
 | `subscriber` | Freestyle UI5 in TypeScript | Tester |
 | `messages` | Fiori elements, saved messages | Tester |
 | `brokers`, `variables`, `numberranges` | Fiori elements | Configurator |
-| `cleanup`, `auditlog` | Freestyle UI5 / Fiori elements | Operator |
+| `cleanup`, `auditlog`, `activity` | Freestyle UI5 / Fiori elements | Operator |
 | `help` | Freestyle UI5 | Everyone: the user guide, rendered from `docs/user-guide.md` |
 | `home` | Freestyle UI5 | Everyone: start page with figures, the apps of your roles and the latest runs |
 
