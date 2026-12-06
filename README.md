@@ -311,9 +311,9 @@ Two scripts in [scripts/cutover](scripts/cutover) copy the content of the HANA d
 
 | Command | What it does |
 |---|---|
-| `npm run cutover:export` | Exports all tables of the space you are logged in to into `cutover-data/aem-suite-db-<timestamp>/` |
+| `npm run cutover:export` | Exports all tables of the targeted space (`cf target`) into `cutover-data/aem-suite-db-<timestamp>/` |
 | `npm run cutover:import:dry` | Shows what the import would do, without writing anything |
-| `npm run cutover:import` | Imports the newest export into the space you are logged in to; skips tables that already contain rows |
+| `npm run cutover:import` | Imports the newest export into the targeted space (`cf target`); skips tables that already contain rows |
 | `npm run cutover:import:replace` | Like `cutover:import`, but deletes the existing rows of the imported tables first |
 | `npm run cutover:clean` | Deletes `cutover-data/` |
 
@@ -322,20 +322,24 @@ Two scripts in [scripts/cutover](scripts/cutover) copy the content of the HANA d
 1. **Deploy the new system** (`npm run build`, `npm run deploy`). The db deployer creates the tables there.
 2. **Export from the old system:**
    ```sh
-   cf login                      # org/space of the old system
+   cf login -a <api-endpoint>                  # e.g. https://api.cf.eu10.hana.ondemand.com
+   cf target -o <old-org> -s <old-space>       # the old system
+   cf target                                   # check: the right org and space?
    npm run cutover:export
    ```
 3. **Import into the new system:**
    ```sh
-   cf login                      # org/space of the new system
-   npm run cutover:import:dry    # check the plan
-   npm run cutover:import        # asks for confirmation, then imports
+   cf login -a <api-endpoint>                  # only if the new system is in another region
+   cf target -o <new-org> -s <new-space>       # the new system
+   cf target                                   # check: the right org and space?
+   npm run cutover:import:dry                  # check the plan
+   npm run cutover:import                      # asks for confirmation, then imports
    ```
 4. **Check the summary**, then delete the export with `npm run cutover:clean`. The CSV files contain the test data in plain text.
 
 ### How it works
 
-- **Connection**: the scripts use your `cf login`. They create a service key (`cutover-export` / `cutover-import`) on the `aem-suite-db` instance, connect to HANA with it over TLS, and delete the key afterwards. The HANA Cloud instance must accept connections from your machine: if *Allowed connections* is limited to BTP, allow your IP address for the time of the cutover.
+- **Connection**: the scripts work on the org and space that `cf target` shows (both print it at the start, the import asks for confirmation). Switching between old and new system is just another `cf target -o <org> -s <space>`. They create a service key (`cutover-export` / `cutover-import`) on the `aem-suite-db` instance, connect to HANA with it over TLS, and delete the key afterwards. The HANA Cloud instance must accept connections from your machine: if *Allowed connections* is limited to BTP, allow your IP address for the time of the cutover.
 - **Format**: one `<TABLE>.csv` per table plus `manifest.json` (column types and row counts). An empty field is NULL, `""` is an empty string. Binary values are base64, timestamps keep their full precision.
 - **Drafts**: draft tables (`*_DRAFTS`, `DRAFT_DRAFTADMINISTRATIVEDATA`) hold unsaved edits and locks of the old system and are not exported.
 - **Safety**: the import shows the target org and space and asks for confirmation. It refuses to import into the space the data came from. Each table is imported in its own transaction and compared with the row count of the manifest. If a table fails, that table is rolled back and the import stops; tables imported before it stay.

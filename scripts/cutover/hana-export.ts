@@ -1,7 +1,7 @@
 /**
  * Cutover, step 1: exports all tables of the HDI container in the current cf space to CSV files.
  *
- *   cf login            (source system: org/space of the old system line)
+ *   cf login && cf target -o <org> -s <space>     (source: the old system line)
  *   npm run cutover:export -- [--service aem-suite-db] [--out <dir>] [--tables A,B] [--exclude A,B]
  *                              [--include-drafts] [--key-name cutover-export] [--keep-key]
  *

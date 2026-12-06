@@ -1,7 +1,7 @@
 /**
  * Cutover, step 2: imports the CSV files of hana-export.ts into the HDI container in the current cf space.
  *
- *   cf login            (target system: org/space of the new system line, app already deployed)
+ *   cf login && cf target -o <org> -s <space>     (target: the new system line, app already deployed)
  *   npm run cutover:import -- [--in cutover-data/<dir>] [--service aem-suite-db] [--truncate] [--dry-run] [--yes]
  *                              [--tables A,B] [--exclude A,B] [--batch-size 500] [--key-name cutover-import] [--keep-key]
  *
