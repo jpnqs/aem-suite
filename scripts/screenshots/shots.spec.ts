@@ -175,6 +175,13 @@ test('data cleanup', async ({ page }) => {
   await page.screenshot({ path: out('cleanup') })
 })
 
+test('server activity', async ({ page }) => {
+  await open(page, 'AEMSuiteActivity-display')
+  await expect(page.getByText('Live Subscriptions').first()).toBeVisible()
+  await calm(page)
+  await page.screenshot({ path: out('server-activity') })
+})
+
 test('help', async ({ page }) => {
   await open(page, 'AEMSuiteHelp-display&/6-run-tests')
   await expect(page.locator('h2[id="6-run-tests"]')).toBeVisible()
