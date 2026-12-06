@@ -6,11 +6,11 @@ sap.ui.define(["module", "./Navigation"], function (module, Navigation) {
 
   /** Sections of the user guide (docs/user-guide.md) per app - test/help.test.ts checks that they exist. */
   var SECTIONS = {
-    brokers: "2-set-up-brokers-admin",
-    variables: "3-global-variables-admin",
-    numberranges: "number-ranges-admin",
-    cleanup: "12-clean-up-old-data-admin",
-    auditlog: "13-audit-log-admin",
+    brokers: "2-set-up-brokers-configurator",
+    variables: "3-global-variables-configurator",
+    numberranges: "number-ranges-configurator",
+    cleanup: "12-clean-up-old-data-operator",
+    auditlog: "13-audit-log-operator",
     folders: "4-organize-test-cases-in-folders",
     testcases: "5-create-and-edit-a-test-case",
     run: "6-run-tests",

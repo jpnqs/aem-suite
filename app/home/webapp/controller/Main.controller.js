@@ -11,23 +11,23 @@ sap.ui.define(
   function (Controller, JSONModel, DateFormat, Navigation, Actions, Apps, Prefs) {
     "use strict";
 
-    /** The app tiles of the page, in this order; intent, icon and role come from shared/Apps.js. */
+    /** The app tiles of the page, in this order, with the group they are shown in; intent, icon and role come from shared/Apps.js. */
     var APPS = [
-      { key: "testcases", color: "Accent6" },
-      { key: "runs", color: "Accent8" },
-      { key: "subscriber", color: "Accent5" },
-      { key: "messages", color: "Accent4" },
-      { key: "brokers", color: "Accent1" },
-      { key: "variables", color: "Accent3" },
-      { key: "numberranges", color: "Accent2" },
-      { key: "cleanup", color: "Accent7" },
-      { key: "auditlog", color: "Accent9" },
+      { key: "testcases", group: "testing", color: "Accent6" },
+      { key: "runs", group: "testing", color: "Accent8" },
+      { key: "subscriber", group: "testing", color: "Accent5" },
+      { key: "messages", group: "testing", color: "Accent4" },
+      { key: "brokers", group: "configuration", color: "Accent1" },
+      { key: "variables", group: "configuration", color: "Accent3" },
+      { key: "numberranges", group: "configuration", color: "Accent2" },
+      { key: "cleanup", group: "operations", color: "Accent7" },
+      { key: "auditlog", group: "operations", color: "Accent9" },
       { key: "help", color: "Accent10" }
     ].map(function (a) {
       return Object.assign({}, Apps.get(a.key), a);
     });
-    /** The groups of tiles: the apps for testers, then the apps for administrators (Apps.js: role of an app) */
-    var GROUPS = [{ role: "tester" }, { role: "admin" }];
+    /** The groups of tiles, in this order: testing (testers), then configuration and operations (administrators) */
+    var GROUPS = ["testing", "configuration", "operations"];
     var LAST_RUNS = 3;
     /** Prefs key (this browser): ids of the notices the user clicked OK on */
     var DISMISSED_KEY = "homeDismissedNotices";
@@ -137,7 +137,7 @@ sap.ui.define(
         });
         Prefs.set(DISMISSED_KEY, dismissed);
         var allowed = function (app) {
-          return !app.role || (app.role === "tester" && o.tester) || (app.role === "admin" && o.admin);
+          return !app.role || !!o[app.role];
         };
         var hour = new Date().getHours();
         this._home.setData({
@@ -153,11 +153,11 @@ sap.ui.define(
           dismissedText: dismissed.length === 1 ? this._text("attention.dismissed.one") : this._text("attention.dismissed.many", [dismissed.length]),
           groups: GROUPS.map(function (g) {
             return {
-              key: g.role,
-              title: that._text("apps.group." + g.role),
-              description: that._text("apps.group." + g.role + ".description"),
+              key: g,
+              title: that._text("apps.group." + g),
+              description: that._text("apps.group." + g + ".description"),
               apps: APPS.filter(function (a) {
-                return a.role === g.role && allowed(a);
+                return a.group === g && allowed(a);
               }).map(function (a) {
                 return { key: a.key, title: that._text("app." + a.key + ".title"), line: that._line(a.key, o), icon: a.icon, color: a.color };
               })
@@ -198,7 +198,7 @@ sap.ui.define(
         var info = function (id, text, action, target) {
           items.push({ id: id, text: text, state: "Information", icon: "sap-icon://message-information", action: action, target: target });
         };
-        var brokersLink = o.admin ? "brokers" : null;
+        var brokersLink = o.configurator ? "brokers" : null;
         if (o.resultsFailed) {
           error("failedResults:" + o.resultsFailed, t("attention.failedResults", [o.resultsFailed]), t("action.runs"), "runs");
         }
@@ -210,7 +210,7 @@ sap.ui.define(
           error("failingBrokers:" + failing.join("|"), t("attention.failingBrokers", [failing.join(", ")]), t("action.brokers"), brokersLink);
         }
         if (!o.brokers) {
-          info("noBroker", t(o.admin ? "attention.noBroker.admin" : "attention.noBroker.tester"), t("action.brokers"), brokersLink);
+          info("noBroker", t(o.configurator ? "attention.noBroker.configurator" : "attention.noBroker.tester"), t("action.brokers"), brokersLink);
         }
         if (!o.testCases) {
           info("noTestCases", t("attention.noTestCases"), t("action.testcases"), "testcases");

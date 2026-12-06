@@ -424,18 +424,20 @@ describe('AEM test suite services', () => {
     const url = (id: string) => `/odata/v4/subscribe/ReceivedMessages(${id})`
     // everybody sees all saved messages and can make a test case of any
     expect((await GET(url(ofAdmin.ID), tester)).status).toBe(200)
-    // the list offers Delete only where it works: own messages (administrators: all)
+    // the list offers Delete only where it works: own messages (operators: all)
     expect((await GET(`${url(ofAdmin.ID)}?$select=deletable`, tester)).data.deletable).toBe(false)
     expect((await GET(`${url(ofTester.ID)}?$select=deletable`, tester)).data.deletable).toBe(true)
-    expect((await GET(`${url(ofTester.ID)}?$select=deletable`, admin)).data.deletable).toBe(true)
+    expect((await GET(`${url(ofTester.ID)}?$select=deletable`, users.operator)).data.deletable).toBe(true)
+    expect((await GET(`${url(ofTester.ID)}?$select=deletable`, users.configurator)).data.deletable).toBe(false)
     expect((await POST(`${url(ofAdmin.ID)}/SubscribeService.createTestCase`, {}, tester)).status).toBe(200)
     expect((await PATCH(url(ofTester.ID), { topic: 'changed' }, tester)).status).toBe(405)
     expect((await PATCH(url(ofTester.ID), { topic: 'changed' }, admin)).status).toBe(405)
     expect((await DEL(url(ofAdmin.ID), tester)).status).toBe(403)
     expect((await DEL(url(ofTester.ID), tester)).status).toBe(204)
-    // administrators clean up any
+    // operators (and administrators) clean up any
     const another = await save(tester)
-    expect((await DEL(url(another.ID), admin)).status).toBe(204)
+    expect((await DEL(url(another.ID), users.configurator)).status).toBe(403)
+    expect((await DEL(url(another.ID), users.operator)).status).toBe(204)
     expect(await SELECT.one.from('aem.suite.ReceivedMessages', ofAdmin.ID)).toMatchObject({ topic: 'a/b' })
   })
 

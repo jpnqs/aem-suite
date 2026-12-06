@@ -94,13 +94,13 @@ function abortRun(runId: string): void {
 class RunStopped extends Error {}
 
 /**
- * Stops a running run (started by the same user, or by an administrator): what was not sent yet is skipped.
+ * Stops a running run (started by the same user, or by an operator): what was not sent yet is skipped.
  * Only possible on the server that executes the run.
  */
 export async function cancelRun(runId: string, user: { id: string; is(role: string): boolean }): Promise<void> {
   const run = await SELECT.one.from(TestRuns).columns('status', 'createdBy').where({ ID: runId })
   if (!run) throw httpError(404, 'Run not found')
-  if (run.createdBy !== user.id && !user.is('Admin')) throw httpError(403, 'Only the user who started the run (or an administrator) can stop it')
+  if (run.createdBy !== user.id && !user.is('Operator')) throw httpError(403, 'Only the user who started the run (or an operator) can stop it')
   if (run.status !== 'RUNNING' || !activeRuns.has(runId)) throw httpError(409, 'The run is not running (any more)')
   cancelledRuns.set(runId, 'Skipped: the run was stopped')
   abortRun(runId)

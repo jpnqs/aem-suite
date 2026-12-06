@@ -210,7 +210,9 @@ describe('number ranges (service and runs)', () => {
     expect(data.message).toMatch(/Unknown number range "MISSING"/)
   })
 
-  it('is for administrators', async () => {
+  it('is for configurators', async () => {
     expect((await GET(`${ADMIN}/NumberRanges`, tester)).status).toBe(403)
+    expect((await GET(`${ADMIN}/NumberRanges`, users.operator)).status).toBe(403)
+    expect((await GET(`${ADMIN}/NumberRanges`, users.configurator)).status).toBe(200)
   })
 })

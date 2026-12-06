@@ -79,7 +79,7 @@ test.describe('apps (admin)', () => {
   test('Help shows the pictures of the step-by-step guides', async ({ page }) => {
     await openApp(page, apps.help)
     await expectAppOpen(page, apps.help)
-    await page.getByText('2. Set up brokers (Admin)', { exact: true }).first().click()
+    await page.getByText('2. Set up brokers (Configurator)', { exact: true }).first().click()
     // the pictures come from the backend (docs-images/): at least the first one loads and has a size
     const picture = page.locator('img.aemDocImage').first()
     await expect(picture).toBeVisible()

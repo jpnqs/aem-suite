@@ -6,7 +6,7 @@ using {aem.suite as db} from '../db/schema';
  * Not wired to MCP.
  */
 @path    : '/odata/v4/cleanup'
-@requires: 'Admin'
+@requires: 'Operator'
 service CleanupService {
 
   @assert.range

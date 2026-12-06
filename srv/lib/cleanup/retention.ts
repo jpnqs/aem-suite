@@ -14,7 +14,7 @@ export const RETENTION_USER = 'automatic cleanup'
 let timer: NodeJS.Timeout | undefined
 
 /**
- * Retention: the cleanup rules an administrator marked "automatic" are applied once a day by the server - the same
+ * Retention: the cleanup rules an operator marked "automatic" are applied once a day by the server - the same
  * cleanup as in the Data Cleanup app (preview, then execute with the previewed counts), logged in CleanupLogs.
  * The backend runs as one instance (mta.yaml), so no two servers clean up at the same time.
  */
@@ -70,7 +70,7 @@ export async function applyAutomaticRules(now = new Date()): Promise<number> {
 
 /**
  * The audit log keeps `audit.retentionDays` (365): older entries are removed once a day - it would grow for ever
- * (every save, run and subscription adds a row). Not a cleanup category: an administrator cannot delete audit entries.
+ * (every save, run and subscription adds a row). Not a cleanup category: an operator cannot delete audit entries.
  */
 export async function trimAuditLog(now = new Date()): Promise<number> {
   const days = config().audit.retentionDays

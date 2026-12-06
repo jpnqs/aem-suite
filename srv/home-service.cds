@@ -23,7 +23,10 @@ service HomeService {
     /** first name from the login (token claim given_name), empty if the login has none: the start page greets with it */
     firstName         : String(255);
     tester            : Boolean;
-    admin             : Boolean;
+    /** brokers, global variables, number ranges */
+    configurator      : Boolean;
+    /** data cleanup, audit log */
+    operator          : Boolean;
     // ---- role Tester
     testCases         : Integer;
     folders           : Integer;

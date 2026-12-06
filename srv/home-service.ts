@@ -21,9 +21,10 @@ export default class HomeService extends cds.ApplicationService {
       // the login's first name (XSUAA / IAS token: given_name); mocked and technical users have none
       const firstName = String((req.user.attr as { givenName?: string } | undefined)?.givenName ?? '').trim() || null
       const tester = req.user.is('Tester')
-      const admin = req.user.is('Admin')
+      const configurator = req.user.is('Configurator')
+      const operator = req.user.is('Operator')
       // without a role of the suite there is nothing to show but the help
-      if (!tester) return { user, firstName, tester, admin, lastRuns: [] }
+      if (!tester) return { user, firstName, tester, configurator, operator, lastRuns: [] }
 
       const since = new Date(Date.now() - RECENT_DAYS * DAY_MS).toISOString()
       const [testCases, folders, myTestCases, savedMessages, recent, lastRuns, brokers] = await Promise.all([
@@ -45,7 +46,8 @@ export default class HomeService extends cds.ApplicationService {
         user,
         firstName,
         tester,
-        admin,
+        configurator,
+        operator,
         testCases,
         folders,
         myTestCases,

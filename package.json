@@ -104,8 +104,23 @@
             "admin": {
               "password": "admin",
               "roles": [
-                "Admin",
-                "Tester"
+                "Tester",
+                "Configurator",
+                "Operator"
+              ]
+            },
+            "configurator": {
+              "password": "configurator",
+              "roles": [
+                "Tester",
+                "Configurator"
+              ]
+            },
+            "operator": {
+              "password": "operator",
+              "roles": [
+                "Tester",
+                "Operator"
               ]
             },
             "tester": {

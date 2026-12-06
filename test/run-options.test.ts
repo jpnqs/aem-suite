@@ -100,8 +100,8 @@ describe('advanced run settings (repetitions, delay, stop on failure, stop)', ()
   // 100 messages with 300 ms between them: the run takes 30 s, so the stop always comes before its end
   const REPETITIONS = 100
 
-  it('can be stopped: what was not sent yet is skipped (administrators stop any run)', async () => {
-    // started by the administrator: another tester may not stop it
+  it('can be stopped: what was not sent yet is skipped (operators stop any run)', async () => {
+    // started by the administrator: another tester (or a configurator) may not stop it, an operator may
     const res = await run([a.ID], { repetitions: REPETITIONS, delayMs: 300 }, admin)
     const runId = res.data.runId
     // wait for the first message, then stop
@@ -109,8 +109,9 @@ describe('advanced run settings (repetitions, delay, stop on failure, stop)', ()
     const refused = await POST('/odata/v4/test/cancelRun', { runId }, tester)
     expect(refused.status).toBe(403)
     expect(refused.data.error.message).toMatch(/Only the user who started the run/)
+    expect((await POST('/odata/v4/test/cancelRun', { runId }, users.configurator)).status).toBe(403)
     expect((await POST('/odata/v4/test/cancelRun', { runId }, users.noRole)).status).toBe(403)
-    expect((await POST('/odata/v4/test/cancelRun', { runId }, admin)).status).toBeLessThan(300)
+    expect((await POST('/odata/v4/test/cancelRun', { runId }, users.operator)).status).toBeLessThan(300)
     await waitForRun(runId)
     const rows = await results(runId)
     const sent = rows.filter((r) => r.status === 'PASSED').length

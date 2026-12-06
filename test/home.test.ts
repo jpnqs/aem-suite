@@ -50,7 +50,8 @@ describe('home (start page)', () => {
     expect(data).toMatchObject({
       user: 'tester',
       tester: true,
-      admin: false,
+      configurator: false,
+      operator: false,
       testCases: 2,
       folders: 1,
       myTestCases: 1,
@@ -71,14 +72,16 @@ describe('home (start page)', () => {
     expect(data.lastRuns[0]).toMatchObject({ startedBy: 'admin', totalCount: 2 })
   })
 
-  it('tells admins apart', async () => {
-    expect((await overview(users.admin)).data).toMatchObject({ user: 'admin', tester: true, admin: true })
+  it('tells the roles apart (admin has all of them)', async () => {
+    expect((await overview(users.admin)).data).toMatchObject({ user: 'admin', tester: true, configurator: true, operator: true })
+    expect((await overview(users.configurator)).data).toMatchObject({ tester: true, configurator: true, operator: false })
+    expect((await overview(users.operator)).data).toMatchObject({ tester: true, configurator: false, operator: true })
   })
 
   it('shows users without a role nothing but who they are', async () => {
     const { status, data } = await overview(users.noRole)
     expect(status).toBe(200)
-    expect(data).toMatchObject({ user: 'norole', tester: false, admin: false, lastRuns: [] })
+    expect(data).toMatchObject({ user: 'norole', tester: false, configurator: false, operator: false, lastRuns: [] })
     expect([data.testCases, data.brokers, data.savedMessages].map((v) => v ?? null)).toEqual([null, null, null])
   })
 

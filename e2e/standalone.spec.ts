@@ -9,8 +9,8 @@ test.describe('apps opened directly (standalone)', () => {
     await page.goto('/comaemsuitebrokers/index.html')
     await expect(page.getByText('local-docker', { exact: true }).first()).toBeVisible()
     const [help] = await Promise.all([context.waitForEvent('page'), page.getByRole('button', { name: 'Help' }).first().click()])
-    await expect(help).toHaveURL(/\/comaemsuitehelp\/index\.html#\/2-set-up-brokers-admin$/)
-    await expect(help.getByRole('heading', { name: '2. Set up brokers (Admin)' })).toBeVisible()
+    await expect(help).toHaveURL(/\/comaemsuitehelp\/index\.html#\/2-set-up-brokers-configurator$/)
+    await expect(help.getByRole('heading', { name: '2. Set up brokers (Configurator)' })).toBeVisible()
   })
 
   test('the Live Subscriber opens Help as well', async ({ page, context }) => {
@@ -25,7 +25,7 @@ test.describe('apps in the launchpad', () => {
     await openApp(page, apps.variables)
     await expectAppOpen(page, apps.variables)
     const [help] = await Promise.all([context.waitForEvent('page'), page.getByRole('button', { name: 'Help' }).first().click()])
-    await expect(help).toHaveURL(/#AEMSuiteHelp-display&\/3-global-variables-admin$/)
-    await expect(help.getByRole('heading', { name: '3. Global variables (Admin)' })).toBeVisible()
+    await expect(help).toHaveURL(/#AEMSuiteHelp-display&\/3-global-variables-configurator$/)
+    await expect(help.getByRole('heading', { name: '3. Global variables (Configurator)' })).toBeVisible()
   })
 })

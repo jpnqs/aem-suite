@@ -39,7 +39,7 @@ describe('app catalog and launchpad tiles', () => {
   })
 
   it('hides tiles by the roles of the catalog (the role map of the launchpad page)', () => {
-    const map = Object.fromEntries([...html.matchAll(/"(\w+-\w+)": "(tester|admin)"/g)].map(([, intent, role]) => [intent, role]))
+    const map = Object.fromEntries([...html.matchAll(/"(\w+-\w+)": "(tester|configurator|operator)"/g)].map(([, intent, role]) => [intent, role]))
     const expected = Object.fromEntries(Object.values(catalog).filter((a) => a.role).map((a) => [a.intent, a.role]))
     expect(map).toEqual(expected)
   })

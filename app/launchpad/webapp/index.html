@@ -51,7 +51,7 @@
         },
         "AEMSuiteBrokers-manage": {
           title: "AEM Suite – Brokers",
-          description: "Admin · Manage broker connections",
+          description: "Configuration · Manage broker connections",
           icon: "sap-icon://connected",
           additionalInformation: "SAPUI5.Component=com.aem.suite.brokers",
           applicationType: "URL",
@@ -59,7 +59,7 @@
         },
         "AEMSuiteVariables-manage": {
           title: "AEM Suite – Global Variables",
-          description: "Admin · Template variables for all brokers",
+          description: "Configuration · Template variables for all brokers",
           icon: "sap-icon://key-user-settings",
           additionalInformation: "SAPUI5.Component=com.aem.suite.variables",
           applicationType: "URL",
@@ -67,7 +67,7 @@
         },
         "AEMSuiteNumberRanges-manage": {
           title: "AEM Suite – Number Ranges",
-          description: "Admin · Document numbers for your messages",
+          description: "Configuration · Document numbers for your messages",
           icon: "sap-icon://numbered-text",
           additionalInformation: "SAPUI5.Component=com.aem.suite.numberranges",
           applicationType: "URL",
@@ -75,7 +75,7 @@
         },
         "AEMSuiteCleanup-manage": {
           title: "AEM Suite – Data Cleanup",
-          description: "Admin · Delete old runs, messages and setups",
+          description: "Operations · Delete old runs, messages and setups",
           icon: "sap-icon://eraser",
           additionalInformation: "SAPUI5.Component=com.aem.suite.cleanup",
           applicationType: "URL",
@@ -83,7 +83,7 @@
         },
         "AEMSuiteAuditLog-display": {
           title: "AEM Suite – Audit Log",
-          description: "Admin · Who changed or did what",
+          description: "Operations · Who changed or did what",
           icon: "sap-icon://history",
           additionalInformation: "SAPUI5.Component=com.aem.suite.auditlog",
           applicationType: "URL",
@@ -125,8 +125,8 @@
     });
 
     /**
-     * Only the tiles of apps the user may open (app/_shared/Apps.js: role of an app): a tester does not see the admin
-     * apps, whose service would answer 403. The navigation targets stay (a link still gets the app's own error).
+     * Only the tiles of apps the user may open (app/_shared/Apps.js: role of an app): a tester does not see the
+     * configuration and operations apps, whose service would answer 403. The navigation targets stay (a link still gets the app's own error).
      * Roles come from the Home app's overview(); if they cannot be read every tile stays.
      */
     var ROLE_OF = {
@@ -134,11 +134,11 @@
       "AEMSuiteTestRuns-display": "tester",
       "AEMSuiteSubscriber-display": "tester",
       "AEMSuiteSavedMessages-display": "tester",
-      "AEMSuiteBrokers-manage": "admin",
-      "AEMSuiteVariables-manage": "admin",
-      "AEMSuiteNumberRanges-manage": "admin",
-      "AEMSuiteCleanup-manage": "admin",
-      "AEMSuiteAuditLog-display": "admin"
+      "AEMSuiteBrokers-manage": "configurator",
+      "AEMSuiteVariables-manage": "configurator",
+      "AEMSuiteNumberRanges-manage": "configurator",
+      "AEMSuiteCleanup-manage": "operator",
+      "AEMSuiteAuditLog-display": "operator"
     };
     var TITLE_OF = {};
     Object.keys(window["sap-ushell-config"].applications).forEach(function (intent) {

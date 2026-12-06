@@ -9,6 +9,10 @@ import { waitForRun } from '../srv/lib/runs/test-runner'
 export const users = {
   admin: { auth: { username: 'admin', password: 'admin' } },
   tester: { auth: { username: 'tester', password: 'tester' } },
+  /** tester + brokers, global variables, number ranges */
+  configurator: { auth: { username: 'configurator', password: 'configurator' } },
+  /** tester + data cleanup, audit log, others' runs and saved messages */
+  operator: { auth: { username: 'operator', password: 'operator' } },
   /** logged in, but without any role */
   noRole: { auth: { username: 'norole', password: 'norole' } }
 }

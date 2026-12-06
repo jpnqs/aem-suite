@@ -162,23 +162,6 @@ export default class AdminService extends cds.ApplicationService {
     })
 
     // ---------------------------------------------------------------- export / import of the configuration
-    this.on('auditRetentionDays', () => config().audit.retentionDays)
-
-    // the details of an audit entry one per line ("url, msgVpn" -> one line each): they need the details column
-    const { AuditLog } = this.entities
-    const asksChanges = (req: cds.Request) =>
-      !!(req.query as { SELECT?: { columns?: { ref?: string[] }[] } }).SELECT?.columns?.some((c) => c.ref?.[0] === 'changes')
-    this.before('READ', AuditLog, (req) => {
-      const columns = (req.query as { SELECT?: { columns?: { ref?: string[] }[] } }).SELECT?.columns
-      if (asksChanges(req) && !columns!.some((c) => c.ref?.[0] === 'details')) columns!.push({ ref: ['details'] })
-    })
-    this.after('READ', AuditLog, (rows, req) => {
-      if (!asksChanges(req)) return
-      for (const r of (Array.isArray(rows) ? rows : [rows]) as { details?: string | null; changes?: string | null }[]) {
-        if (r) r.changes = r.details ? r.details.split(', ').join('\n') : null
-      }
-    })
-
     this.on('exportConfig', (req) => {
       const { kind, ids } = req.data as { kind: unknown; ids?: string[] }
       if (!isConfigKind(kind)) return req.reject(400, 'Unknown kind of configuration')

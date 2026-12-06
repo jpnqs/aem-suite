@@ -404,7 +404,7 @@ service TestService {
 
   /**
    * Stops a running run: messages not sent yet are skipped (status SKIPPED). Allowed for the user who started the run
-   * (and administrators).
+   * (and operators).
    */
   action cancelRun(runId : UUID not null);
 
