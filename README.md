@@ -81,6 +81,12 @@ Runs, run payloads, saved messages and subscriber setups pile up. The **Data Cle
 
 ![Data Cleanup](docs/images/cleanup.png)
 
+### See who did what and what runs now
+
+The **Audit Log** (Operator) lists who changed or did what, without payloads or passwords. **Server Activity** (Operator) shows the live subscriptions and test runs of all users with their message rates and the server's limits, and stops any of them.
+
+![Server Activity](docs/images/server-activity.png)
+
 ### Documentation inside the app
 
 The user guide is rendered from Markdown with navigation, search and links to every heading.
@@ -290,7 +296,7 @@ npm run deploy:dev     # dev/test spaces: cf deploy mta_archives/aem-suite.mtar 
 
 `dev.mtaext` adds the OAuth callback of local AI clients (`http://localhost:8765/**`) to the XSUAA redirect URIs. `mta.yaml` alone allows only the approuter's own route, so **local MCP clients (e.g. Claude Code) can only log in to spaces deployed with `-e dev.mtaext`**.
 
-Then assign the role collections **AEM_Suite_Admin** and/or **AEM_Suite_Tester** in the BTP cockpit.
+Then assign the role collections **AEM_Suite_Tester**, **AEM_Suite_Configurator**, **AEM_Suite_Operator** and/or **AEM_Suite_Admin** (all three) in the BTP cockpit.
 
 **One space per subaccount**: the role collection names are fixed and unique per subaccount, so deploy the suite to only one space of a subaccount. A second space (e.g. dev and test side by side) needs its own subaccount; deploying it into the same subaccount fails or takes over the role collections of the first one.
 

@@ -17,7 +17,13 @@ test.describe('saved messages', () => {
 
     await openApp(page, apps.messages)
     await expectAppOpen(page, apps.messages)
-    await page.getByRole('row').filter({ hasText: topic }).getByRole('checkbox').check()
+    // the app's loading placeholder blocks clicks until the table is ready, and the table may re-render once: retry until the selection sticks
+    await expect(page.locator('.sapUiPlaceholder')).toHaveCount(0)
+    const checkbox = page.getByRole('row').filter({ hasText: topic }).getByRole('checkbox')
+    await expect(async () => {
+      if ((await checkbox.getAttribute('aria-checked')) !== 'true') await checkbox.click()
+      await expect(checkbox).toHaveAttribute('aria-checked', 'true', { timeout: 1000 })
+    }).toPass({ timeout: 15_000 })
     await page.getByRole('button', { name: 'Create Test Case' }).click()
     const dialog = page.getByRole('alertdialog')
     await expect(dialog).toContainText(`Test case "${topic}" created.`)
