@@ -13,11 +13,11 @@ sap.ui.define([], function () {
     runs: { intent: "AEMSuiteTestRuns-display", icon: "sap-icon://kpi-managing-my-area", role: "tester" },
     subscriber: { intent: "AEMSuiteSubscriber-display", icon: "sap-icon://feeder-arrow", role: "tester" },
     messages: { intent: "AEMSuiteSavedMessages-display", icon: "sap-icon://inbox", role: "tester" },
-    brokers: { intent: "AEMSuiteBrokers-manage", icon: "sap-icon://connected", role: "admin" },
-    variables: { intent: "AEMSuiteVariables-manage", icon: "sap-icon://key-user-settings", role: "admin" },
-    numberranges: { intent: "AEMSuiteNumberRanges-manage", icon: "sap-icon://numbered-text", role: "admin" },
-    cleanup: { intent: "AEMSuiteCleanup-manage", icon: "sap-icon://eraser", role: "admin" },
-    auditlog: { intent: "AEMSuiteAuditLog-display", icon: "sap-icon://history", role: "admin" },
+    brokers: { intent: "AEMSuiteBrokers-manage", icon: "sap-icon://connected", role: "configurator" },
+    variables: { intent: "AEMSuiteVariables-manage", icon: "sap-icon://key-user-settings", role: "configurator" },
+    numberranges: { intent: "AEMSuiteNumberRanges-manage", icon: "sap-icon://numbered-text", role: "configurator" },
+    cleanup: { intent: "AEMSuiteCleanup-manage", icon: "sap-icon://eraser", role: "operator" },
+    auditlog: { intent: "AEMSuiteAuditLog-display", icon: "sap-icon://history", role: "operator" },
     help: { intent: "AEMSuiteHelp-display", icon: "sap-icon://sys-help", role: null }
   };
 

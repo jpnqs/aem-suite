@@ -8,7 +8,7 @@ const { GET, POST, PATCH, DELETE: DEL } = startServer()
 const { admin, tester } = users
 
 const auditOf = async (filter: string) =>
-  (await GET(`/odata/v4/admin/AuditLog?$filter=${encodeURIComponent(filter)}&$orderby=at desc`, admin)).data.value as Record<string, string>[]
+  (await GET(`/odata/v4/audit/AuditLog?$filter=${encodeURIComponent(filter)}&$orderby=at desc`, admin)).data.value as Record<string, string>[]
 
 describe('audit log, production brokers, secrets, retention', () => {
   fakeBroker()
@@ -45,7 +45,7 @@ describe('audit log, production brokers, secrets, retention', () => {
       expect(run).toMatchObject({ target: 'TestRuns', targetText: 'Run', targetId: run.runId, actionCriticality: 5 })
       expect(run.objectLink).toBe(`#AEMSuiteTestRuns-display&/TestRuns(${run.runId})`)
       expect(run).toMatchObject({ runLink: run.objectLink, runText: 'Open run' })
-      const all = JSON.stringify((await GET('/odata/v4/admin/AuditLog', admin)).data)
+      const all = JSON.stringify((await GET('/odata/v4/audit/AuditLog', admin)).data)
       expect(all).not.toContain('top-secret-pw')
 
       await DEL(`/odata/v4/test/TestCases(ID=${tc.ID},IsActiveEntity=true)`, tester)
@@ -57,7 +57,7 @@ describe('audit log, production brokers, secrets, retention', () => {
     })
 
     it('has the value helps of the filters (the values in the log) and tells its retention', async () => {
-      const values = async (path: string) => (await GET(`/odata/v4/admin/${path}`, admin)).data.value as Record<string, string>[]
+      const values = async (path: string) => (await GET(`/odata/v4/audit/${path}`, admin)).data.value as Record<string, string>[]
       expect(await values('AuditUsers')).toEqual(expect.arrayContaining([expect.objectContaining({ ID: 'admin' }), expect.objectContaining({ ID: 'tester' })]))
       expect(await values('AuditActions')).toEqual(
         expect.arrayContaining([{ action: 'CREATE', actionText: 'Created' }, { action: 'runTests', actionText: 'Started a run' }])
@@ -69,7 +69,7 @@ describe('audit log, production brokers, secrets, retention', () => {
       // the dropdowns do not take over the layout of the log (FE would ask them for "at", "user", ...)
       const { data: metadata } = await GET('/odata/v4/admin/$metadata', admin)
       expect(metadata).not.toMatch(/Target="AdminService\.Audit(Actions|Objects)">\s*<Annotation Term="UI\./)
-      expect((await GET('/odata/v4/admin/auditRetentionDays()', admin)).data.value).toBe(365)
+      expect((await GET('/odata/v4/audit/auditRetentionDays()', admin)).data.value).toBe(365)
       // reading it is not logged
       expect(await auditOf(`action eq 'auditRetentionDays'`)).toEqual([])
     })
@@ -80,7 +80,7 @@ describe('audit log, production brokers, secrets, retention', () => {
       await PATCH(`/odata/v4/admin/Brokers(ID=${broker.ID},IsActiveEntity=false)`, { msgVpn: 'vpn2', url: 'dev2.example' }, admin)
       await draft.activate(POST, 'admin', 'Brokers', broker.ID, admin)
       const [changed] = await auditOf(`target eq 'Brokers' and action eq 'UPDATE'`)
-      const { data } = await GET(`/odata/v4/admin/AuditLog(${changed.ID})?$select=title,changes&$expand=history($select=action;$orderby=at desc)`, admin)
+      const { data } = await GET(`/odata/v4/audit/AuditLog(${changed.ID})?$select=title,changes&$expand=history($select=action;$orderby=at desc)`, admin)
       expect(data.title).toBe('Changed · Broker')
       expect(data.changes.split('\n')).toEqual(expect.arrayContaining(['msgVpn', 'url']))
       // the broker's own entries only: created, then changed
@@ -88,10 +88,12 @@ describe('audit log, production brokers, secrets, retention', () => {
       expect(data.history.every((h: { action: string }) => ['UPDATE', 'CREATE', 'testConnection'].includes(h.action))).toBe(true)
     })
 
-    it('is for administrators only and cannot be changed', async () => {
-      expect((await GET('/odata/v4/admin/AuditLog', tester)).status).toBe(403)
+    it('is for operators only and cannot be changed', async () => {
+      expect((await GET('/odata/v4/audit/AuditLog', tester)).status).toBe(403)
+      expect((await GET('/odata/v4/audit/AuditLog', users.configurator)).status).toBe(403)
+      expect((await GET('/odata/v4/audit/AuditLog', users.operator)).status).toBe(200)
       const [entry] = await auditOf(`action eq 'CREATE'`)
-      expect((await DEL(`/odata/v4/admin/AuditLog(${entry.ID})`, admin)).status).toBe(405)
+      expect((await DEL(`/odata/v4/audit/AuditLog(${entry.ID})`, admin)).status).toBe(405)
     })
   })
 
@@ -122,11 +124,13 @@ describe('audit log, production brokers, secrets, retention', () => {
       expect(JSON.stringify(res.body)).toMatch(/never production brokers/)
     })
 
-    it('only administrators consume from its queues', async () => {
+    it('only operators consume from its queues', async () => {
       const consume = { brokerId: prod.ID, sourceType: 'QUEUE_CONSUME', queue: 'q' }
-      const res = await POST('/odata/v4/subscribe/start', consume, tester)
-      expect(res.status).toBe(403)
-      expect(res.data.error.message).toMatch(/only administrators consume from its queues/)
+      for (const user of [tester, users.configurator]) {
+        const res = await POST('/odata/v4/subscribe/start', consume, user)
+        expect(res.status).toBe(403)
+        expect(res.data.error.message).toMatch(/only operators consume from its queues/)
+      }
     })
   })
 

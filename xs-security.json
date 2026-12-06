@@ -1,20 +1,36 @@
 {
   "scopes": [
     {
-      "name": "$XSAPPNAME.Admin",
-      "description": "Manage brokers, credentials and global variables"
-    },
-    {
       "name": "$XSAPPNAME.Tester",
       "description": "Maintain and run test cases, subscribe to brokers"
+    },
+    {
+      "name": "$XSAPPNAME.Configurator",
+      "description": "Manage brokers, credentials, global variables and number ranges"
+    },
+    {
+      "name": "$XSAPPNAME.Operator",
+      "description": "Clean up data, read the audit log, stop others' runs, delete others' saved messages, consume from queues"
     }
   ],
   "attributes": [],
   "role-templates": [
     {
       "name": "Admin",
-      "description": "AEM Test Suite administrator",
-      "scope-references": ["$XSAPPNAME.Admin", "$XSAPPNAME.Tester"],
+      "description": "AEM Test Suite administrator (all rights)",
+      "scope-references": ["$XSAPPNAME.Tester", "$XSAPPNAME.Configurator", "$XSAPPNAME.Operator"],
+      "attribute-references": []
+    },
+    {
+      "name": "Configurator",
+      "description": "AEM Test Suite configurator (includes tester)",
+      "scope-references": ["$XSAPPNAME.Tester", "$XSAPPNAME.Configurator"],
+      "attribute-references": []
+    },
+    {
+      "name": "Operator",
+      "description": "AEM Test Suite operator (includes tester)",
+      "scope-references": ["$XSAPPNAME.Tester", "$XSAPPNAME.Operator"],
       "attribute-references": []
     },
     {
@@ -27,8 +43,18 @@
   "role-collections": [
     {
       "name": "AEM_Suite_Admin",
-      "description": "AEM Test Suite - administrators (includes tester)",
+      "description": "AEM Test Suite - administrators (all rights)",
       "role-template-references": ["$XSAPPNAME.Admin"]
+    },
+    {
+      "name": "AEM_Suite_Configurator",
+      "description": "AEM Test Suite - configurators: brokers, variables, number ranges (includes tester)",
+      "role-template-references": ["$XSAPPNAME.Configurator"]
+    },
+    {
+      "name": "AEM_Suite_Operator",
+      "description": "AEM Test Suite - operators: data cleanup, audit log (includes tester)",
+      "role-template-references": ["$XSAPPNAME.Operator"]
     },
     {
       "name": "AEM_Suite_Tester",

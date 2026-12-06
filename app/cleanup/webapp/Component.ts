@@ -14,8 +14,8 @@ export default class Component extends UIComponent {
   };
 
   /**
-   * The view only after the service answered: without the Admin role its metadata is forbidden, and the app fails
-   * to open - like the other admin apps (Fiori elements) - instead of showing an empty page.
+   * The view only after the service answered: without the Operator role its metadata is forbidden, and the app fails
+   * to open - like the other configuration and operations apps (Fiori elements) - instead of showing an empty page.
    */
   public createContent(): Control | Promise<Control | null> | null {
     const model = this.getModel() as ODataModel;

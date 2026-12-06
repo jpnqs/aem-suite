@@ -9,10 +9,10 @@ Every chapter starts with the clicks, step by step (the element to click is fram
 ## Contents
 
 - [1. Getting started](#1-getting-started)
-- [2. Set up brokers (Admin)](#2-set-up-brokers-admin)
+- [2. Set up brokers (Configurator)](#2-set-up-brokers-configurator)
   - [Brokers from a BTP destination](#brokers-from-a-btp-destination)
   - [Export and import the configuration](#export-and-import-the-configuration)
-- [3. Global variables (Admin)](#3-global-variables-admin)
+- [3. Global variables (Configurator)](#3-global-variables-configurator)
 - [4. Organize test cases in folders](#4-organize-test-cases-in-folders)
   - [Export and import](#export-and-import)
 - [5. Create and edit a test case](#5-create-and-edit-a-test-case)
@@ -27,11 +27,11 @@ Every chapter starts with the clicks, step by step (the element to click is fram
 - [8. Watch messages live (Live Subscriber)](#8-watch-messages-live-live-subscriber)
 - [9. Saved messages](#9-saved-messages)
 - [10. Variables and templates](#10-variables-and-templates)
-  - [Number ranges (Admin)](#number-ranges-admin)
+  - [Number ranges (Configurator)](#number-ranges-configurator)
   - [Test data with faker](#test-data-with-faker)
 - [11. Use an AI assistant (MCP)](#11-use-an-ai-assistant-mcp)
-- [12. Clean up old data (Admin)](#12-clean-up-old-data-admin)
-- [13. Audit log (Admin)](#13-audit-log-admin)
+- [12. Clean up old data (Operator)](#12-clean-up-old-data-operator)
+- [13. Audit log (Operator)](#13-audit-log-operator)
 - [14. Tips and troubleshooting](#14-tips-and-troubleshooting)
 
 ---
@@ -40,7 +40,16 @@ Every chapter starts with the clicks, step by step (the element to click is fram
 
 **Get access**
 
-1. Ask your BTP administrator for the role collection **AEM_Suite_Tester** (create and run tests) or **AEM_Suite_Admin** (also set up brokers, variables, number ranges and clean up). Administrators assign it in the BTP cockpit: *subaccount → Security → Role Collections →* the role collection *→ Edit → Users →* add the user *→ Save*.
+1. Ask your BTP administrator for a role collection:
+
+   | Role collection | What you can do |
+   |---|---|
+   | **AEM_Suite_Tester** | create and run tests, watch topics and queues, save messages |
+   | **AEM_Suite_Configurator** | as Tester, plus set up brokers, global variables and number ranges |
+   | **AEM_Suite_Operator** | as Tester, plus clean up old data, read the audit log, stop anyone's run, delete anyone's saved message and consume from the queues of production brokers |
+   | **AEM_Suite_Admin** | everything |
+
+   Administrators assign it in the BTP cockpit: *subaccount → Security → Role Collections →* the role collection *→ Edit → Users →* add the user *→ Save*.
 2. Open the launchpad link of the suite and sign in. Just received a role? **Sign out and in again** – roles are part of the login.
 3. The **Home** page opens. Click a tile to open an app.
 
@@ -53,20 +62,20 @@ Every chapter starts with the clicks, step by step (the element to click is fram
 | **Test Runs** | results of all runs | Tester |
 | **Live Subscriber** | watch topics and queues live | Tester |
 | **Saved Messages** | messages kept from the Live Subscriber | Tester |
-| **Brokers** | connections to the brokers | Admin |
-| **Global Variables** | values for all test cases | Admin |
-| **Number Ranges** | document numbers (like SAP) for your messages | Admin |
-| **Data Cleanup** | delete old runs, messages and setups | Admin |
-| **Audit Log** | who changed or did what (read only) | Admin |
+| **Brokers** | connections to the brokers | Configurator |
+| **Global Variables** | values for all test cases | Configurator |
+| **Number Ranges** | document numbers (like SAP) for your messages | Configurator |
+| **Data Cleanup** | delete old runs, messages and setups | Operator |
+| **Audit Log** | who changed or did what (read only) | Operator |
 | **Help** | this guide, with a search | everyone |
 
-On **Home** the tiles are grouped into **Testing** and **Administration**. **Needs attention** lists what is wrong (failed results, a broker whose connection test failed); **OK** hides a notice until the situation changes, **Show again** brings it back.
+On **Home** the tiles are grouped into **Testing**, **Configuration** (brokers, global variables, number ranges) and **Operations** (data cleanup, audit log). **Needs attention** lists what is wrong (failed results, a broker whose connection test failed); **OK** hides a notice until the situation changes, **Show again** brings it back.
 
 Every page has a **Help** button at the top right: it opens the matching part of this guide in a new tab, so you keep your work.
 
 **The usual way**
 
-1. An admin adds the brokers once ([chapter 2](#2-set-up-brokers-admin)).
+1. A configurator adds the brokers once ([chapter 2](#2-set-up-brokers-configurator)).
 2. You create test cases, optionally in folders ([chapters 4–5](#4-organize-test-cases-in-folders)).
 3. You select test cases or a folder → **Run…** → choose brokers → **Run** ([chapter 6](#6-run-tests)).
 4. Problems show in the run dialog, all details in **Test Runs** ([chapter 7](#7-check-results)).
@@ -87,7 +96,7 @@ Every page has a **Help** button at the top right: it opens the matching part of
 
 ---
 
-## 2. Set up brokers (Admin)
+## 2. Set up brokers (Configurator)
 
 A broker is either entered here (**direct**: the password is typed whenever it is needed, never saved) or taken from a **BTP destination** (nobody types a password; see [below](#brokers-from-a-btp-destination)).
 
@@ -176,7 +185,7 @@ Brokers, global variables and number ranges can be saved as a JSON file – to s
 
 ---
 
-## 3. Global variables (Admin)
+## 3. Global variables (Configurator)
 
 A global variable is a value every test case can use, written `{{name}}`, e.g. `{{app}}`.
 
@@ -440,7 +449,7 @@ Variables may contain other variables, e.g. `topicBase = {{app}}/{{region}}`.
 | `{{now}}`, `{{timestamp}}`, `{{date}}` | the time as `2026-10-14T20:15:00.000Z`, in milliseconds, the date `2026-10-14` |
 | `{{randomInt(1,100)}}` | a random whole number from 1 to 100 |
 | `{{broker.name}}`, `{{broker.msgVpn}}`, `{{broker.id}}` | the broker the message goes to |
-| `{{numberRange.ORDERS}}` | the next number of the range *ORDERS* – [below](#number-ranges-admin) |
+| `{{numberRange.ORDERS}}` | the next number of the range *ORDERS* – [below](#number-ranges-configurator) |
 | `{{faker.person.fullName}}` … | realistic test data – [below](#test-data-with-faker) |
 
 ### Example
@@ -461,7 +470,7 @@ Payload: { "orderId": "6f1c…", "qty": 5, "createdAt": "2026-10-14T20:15:00.000
 
 An unknown variable gives the result **ERROR** with "Unknown variable(s): …".
 
-### Number ranges (Admin)
+### Number ranges (Configurator)
 
 A number range hands out numbers like SAP document numbers (`SO-4500000001`, `SO-4500000002` …), one more with every message.
 
@@ -569,7 +578,7 @@ What it creates is stored under your user. Broker messages and errors are shown 
 
 ---
 
-## 12. Clean up old data (Admin)
+## 12. Clean up old data (Operator)
 
 Runs, results and saved messages pile up. **Data Cleanup** deletes what is no longer needed – always in two steps.
 
@@ -598,7 +607,7 @@ Runs, results and saved messages pile up. **Data Cleanup** deletes what is no lo
 
 When you save a rule, tick **Apply automatically every day**: the server then cleans up what the rule selects once a day (e.g. *saved messages older than 30 days*). Every automatic cleanup is listed in the history like one you started, by *automatic cleanup*.
 
-## 13. Audit log (Admin)
+## 13. Audit log (Operator)
 
 **Audit Log** lists who changed or did what, newest first: saving and deleting brokers, variables, number ranges, test cases and cleanup rules, runs started and stopped, connection tests, imports, copies, cleanups and live subscriptions – with the user, the time, the object and its name. For a change it names the fields that were changed, for an action what it was done to (e.g. *testCaseIds: 12, brokerIds: 2*). It never holds values: no payloads, no passwords. Only successful changes are listed. Filter by user, action, object or time.
 
@@ -607,14 +616,14 @@ When you save a rule, tick **Apply automatically every day**: the server then cl
 | Message / situation | What to do |
 |---|---|
 | No tiles, or *You have no role for the AEM Test Suite yet* | Ask for the role collection; sign out and in again after you got it. |
-| Brokers, Global Variables … are missing | These need the Admin role. |
+| Brokers, Global Variables … are missing | These need the Configurator role; Data Cleanup and Audit Log need the Operator role. |
 | *Password required* / *Username required for broker …* | Enter it for every direct broker in the dialog (or maintain the username on the broker). |
 | *Connect failed: …* | Wrong URL, VPN, user or password, or the broker is not reachable – **Test Connection** on the broker shows which. |
 | *No broker acknowledgement within … ms* | Try again, raise *ACK Timeout*, or ask your admin to check the broker. |
 | *Rejected by broker: …* | The broker refused the message: missing permission (ACL), queue full, no subscriber with "reject on no subscription". |
 | *Unknown variable(s): …* | Define the variable (test case, folder, broker or global) or fix the spelling – **Preview** shows it. |
 | *Payload is not valid JSON* | Fix the JSON, or clear *Content Type* for plain text. |
-| *Number range "…" is exhausted* | **Reset** the range or raise *Last Allowed Number* (Admin). |
+| *Number range "…" is exhausted* | **Reset** the range or raise *Last Allowed Number* (Configurator). |
 | **Run…** does nothing but show a message | Only unsaved drafts are selected: save them first, or select saved test cases. |
 | I don't see the test cases or runs of colleagues | Test cases: switch to **All Test Cases**. Runs: remove the filter *Started By*. |
 | *WebSocket offline* in the Live Subscriber | The connection to the server dropped; it reconnects – reload the page if it stays. |

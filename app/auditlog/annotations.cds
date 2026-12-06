@@ -1,4 +1,4 @@
-using AdminService as service from '../../srv/admin-service';
+using AuditService as service from '../../srv/audit-service';
 
 // field titles: db/schema.cds - here only the layout of the Audit Log app
 

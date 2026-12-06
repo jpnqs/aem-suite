@@ -35,14 +35,14 @@ service SubscribeService {
     },
     {
       grant: 'DELETE',
-      to   : 'Admin'
+      to   : 'Operator'
     }
   ]
   @Capabilities.UpdateRestrictions.Updatable: false
   @Capabilities.DeleteRestrictions.Deletable: deletable
   entity ReceivedMessages as projection on db.ReceivedMessages {
     *,
-    // the messages the user may delete (own ones, administrators all) - srv/subscribe-service.ts
+    // the messages the user may delete (own ones, operators all) - srv/subscribe-service.ts
     virtual null as deletable : Boolean
   }
     actions {

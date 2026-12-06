@@ -40,10 +40,10 @@ export default class SubscribeService extends cds.ApplicationService {
         password?: string
         username?: string
       }
-      // consuming takes the messages off the queue: on a production broker only for administrators
-      if (sourceType === 'QUEUE_CONSUME' && !req.user.is('Admin')) {
+      // consuming takes the messages off the queue: on a production broker only for operators
+      if (sourceType === 'QUEUE_CONSUME' && !req.user.is('Operator')) {
         const broker = await SELECT.one.from(Brokers).columns('production', 'name').where({ ID: brokerId })
-        if (broker?.production) return req.reject(403, `${broker.name} is a production broker - only administrators consume from its queues (browsing is possible)`)
+        if (broker?.production) return req.reject(403, `${broker.name} is a production broker - only operators consume from its queues (browsing is possible)`)
       }
       const subscriptionId = await startSubscription({
         brokerId,
@@ -70,16 +70,16 @@ export default class SubscribeService extends cds.ApplicationService {
 
     this.on('activeSubscriptions', (req) => listSubscriptions(req.user.id))
 
-    // Delete is offered for the messages the user may delete: their own (administrators: all)
+    // Delete is offered for the messages the user may delete: their own (operators: all)
     this.before('READ', ReceivedMessages, (req) => {
       const columns = (req.query as { SELECT?: { columns?: { ref?: string[] }[] } }).SELECT?.columns
       const has = (name: string) => columns?.some((c) => c.ref?.length === 1 && c.ref[0] === name)
       if (columns && has('deletable') && !has('createdBy')) columns.push({ ref: ['createdBy'] })
     })
     this.after('READ', ReceivedMessages, (rows, req) => {
-      const admin = req.user.is('Admin')
+      const operator = req.user.is('Operator')
       for (const row of (Array.isArray(rows) ? rows : [rows]) as ({ createdBy?: string; deletable?: boolean } | undefined)[])
-        if (row && typeof row === 'object' && row.createdBy !== undefined) row.deletable = admin || row.createdBy === req.user.id
+        if (row && typeof row === 'object' && row.createdBy !== undefined) row.deletable = operator || row.createdBy === req.user.id
     })
 
     this.before('CREATE', ReceivedMessages, async (req) => {

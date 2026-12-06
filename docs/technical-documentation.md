@@ -141,7 +141,7 @@ Result semantics:
 
 All OData V4. Paths are prefixed with the approuter URL in BTP.
 
-### AdminService – `/odata/v4/admin` (role `Admin`)
+### AdminService – `/odata/v4/admin` (role `Configurator`)
 
 | Element | Description |
 |---|---|
@@ -156,6 +156,10 @@ All OData V4. Paths are prefixed with the approuter URL in BTP.
 | `importConfig(kind, content, dryRun)` | Adds the entries of such a file as new ones (existing entries are never changed); returns `{ dryRun, created, renamed: [{ name, newName }] }`. Request bodies up to 2 MB. |
 
 The rules of saving a number range or a broker live in `srv/lib/config/checks.ts`, so the draft handlers and the import apply the same ones.
+
+### AuditService – `/odata/v4/audit` (role `Operator`)
+
+The Audit Log app, read only: `AuditLog` (with `history`, the object link and the changed fields one per line, `srv/audit-service.ts`), `Users` (names), the filter value helps `AuditUsers` / `AuditActions` / `AuditObjects` and `auditRetentionDays()`. A service of its own, so the Operator role never opens the configuration of `AdminService`.
 
 ### TestService – `/odata/v4/test` (role `Tester`)
 
@@ -176,7 +180,7 @@ The rules of saving a number range or a broker live in `srv/lib/config/checks.ts
 | `copyNodes(ids)` | Same for several nodes; a node below another selected node is copied with that node only. Returns `{ ID, name }` per copy. Used by the *Copy* buttons. |
 | `TestCases.moveBefore(NextSibling)` | `ChangeNextSiblingAction` of the tree table (drag & drop ordering). |
 | `runTests(testCaseIds, brokerIds, credentials, options)` | Runs several nodes against several brokers in one run. |
-| `cancelRun(runId)` | Stops a running run: messages not sent yet are SKIPPED. For the user who started it and administrators; only on the instance that executes the run. |
+| `cancelRun(runId)` | Stops a running run: messages not sent yet are SKIPPED. For the user who started it and operators; only on the instance that executes the run. |
 | `currentUser()` | Logged-in user ID – used to prefill the "Created by" / "Started by" filters. |
 | `Brokers` | Active brokers (read-only projection incl. `credentialMode`, `username`). |
 | `TestRuns`, `RunResults` | Read-only, with `outcome` (PASSED/FAILED/STOPPED/RUNNING; FAILED wins over STOPPED when something failed) and criticality fields (PASSED 3, FAILED 1, RUNNING and STOPPED 2 = warning). |
@@ -196,7 +200,7 @@ The rules of saving a number range or a broker live in `srv/lib/config/checks.ts
 | `saveFullMessage(subscriptionId, seq, ...)` | **Save** of a message the live view shows a preview of (`truncated`): stores the full payload the server holds for it, with the given fields, through CREATE of `ReceivedMessages`. Owner of the subscription only (403); 410 when the payload is no longer held. |
 | `fullPayload(subscriptionId, seq)` | **Download JSON** of a previewed message: the full payload the server holds. Same rules as `saveFullMessage` (owner only, 410). |
 | `SubscriberPresets` | The user's saved subscriber setups. `@restrict` to `createdBy = $user` (a user sees and changes only their own); a `before` handler checks the name (required, unique per user), source type and the topic list. |
-| `ReceivedMessages` | Saved messages (no update). Testers read all and delete only their own, administrators delete any. Action `createTestCase()` creates a test case from a message (pretty-printed JSON payload, property types inferred). |
+| `ReceivedMessages` | Saved messages (no update). Testers read all and delete only their own, operators delete any. Action `createTestCase()` creates a test case from a message (pretty-printed JSON payload, property types inferred). |
 | `Brokers` | Active brokers (incl. `credentialMode`, `username`). |
 
 ### LiveService – WebSocket `/ws/live` (role `Tester`)
@@ -237,12 +241,12 @@ Rules of the rendering (so write the guide accordingly):
 
 ### HomeService – `/odata/v4/home` (every logged-in user)
 
-One function for the **Home app**: `overview()` returns who is logged in, whether they are tester / admin, and the figures of the start page – number of test cases and folders, runs and results of the last 7 days, the 5 latest runs (with the same `outcome` as the Test Runs app), the active brokers by their last connection test (with the names of the failing ones), saved messages and the user's live subscriptions. The figures are only filled for users with role `Tester`; for everyone else the function returns just the user and the role flags, so the page shows only the Help card and a note to ask for a role.
+One function for the **Home app**: `overview()` returns who is logged in, which roles they have (`tester`, `configurator`, `operator`), and the figures of the start page – number of test cases and folders, runs and results of the last 7 days, the 5 latest runs (with the same `outcome` as the Test Runs app), the active brokers by their last connection test (with the names of the failing ones), saved messages and the user's live subscriptions. The figures are only filled for users with role `Tester`; for everyone else the function returns just the user and the role flags, so the page shows only the Help card and a note to ask for a role.
 
 **Home app** (`app/home`, `com.aem.suite.home`, tile "AEM Suite – Home"): freestyle UI5 start page, kept calm on purpose – every fact appears once:
 - header with greeting and shortcuts;
 - **Needs attention**, only when something is wrong (failed results of the last 7 days, brokers whose last connection test failed, no broker / no test case yet, no role); otherwise one green "All good" line;
-- one compact tile per app the user may open (admin apps only for admins): icon, title and one short line from `overview()`;
+- one compact tile per app the user may open (configuration apps for configurators, operations apps for operators), in the sections Testing, Configuration and Operations: icon, title and one short line from `overview()`;
 - the 3 latest runs, one line each.
 
 All texts are in `i18n/i18n.properties`; the layout uses CSS grid and SAP theming parameters only, so it works in light and dark themes and on phones. While a run is in progress the page reloads every 10 s. It navigates with `shared/Navigation.js`, like the other apps.
@@ -315,7 +319,7 @@ The plugin turns the service into three generic tools (names are prefixed, `cds.
 - **No passwords through the AI, without exception.** `runTests` has no credentials parameter (there is no setting to add one) and, like `previewTestCase`, only accepts active brokers whose credentials come from a **BTP destination** (`assertAgentBrokers`). Direct brokers need a password that is never stored, and a password typed into an AI conversation would end up in the model provider's and the client's logs. Such calls are refused with an explanation, so people run them in the UI.
 - **No connection data.** `Brokers` shows name and description only. Error texts an agent reads (`RunResults.errorMessage`, `TestNodeLastResults.message`, the failures of `getRunSummary`) pass through `srv/lib/broker/redact.ts`: URLs, `host:port` and the URL, host, VPN, username and destination name of every maintained broker become `<hidden>`. Filters on these two columns are refused, since a filter would confirm a guess. Values a test case deliberately puts into its message (`{{broker.msgVpn}}`, broker variables) are message content and stay visible in preview and results.
 - **No delete.** There are no delete actions; global and broker variables and saved messages are not exposed at all.
-- **Opt-in per broker:** *Available for AI Agents* (`Brokers.agentAllowed`, Admin, default on) - switch it off for brokers an agent must not touch, e.g. production.
+- **Opt-in per broker:** *Available for AI Agents* (`Brokers.agentAllowed`, Configurator, default on) - switch it off for brokers an agent must not touch, e.g. production.
 - **No personal data:** no `createdBy` / `modifiedBy` on `TestNodes` and `TestRuns`. Instead of more data, an agent hands out links: `appUrl` on `TestNodes` / `TestRuns`, `url` on what create / update / copy / move return and in `getRunSummary`. They open the launchpad intent (`srv/lib/core/public-url.ts`: env `AEM_SUITE_LAUNCHPAD_URL`, then `cds.aemSuite.mcp.launchpadUrl`, else `<app>/comaemsuitelaunchpad/index.html`, locally `/launchpad.html`), where the person sees everything their own roles allow.
 - **Limits:** at most `maxRunResults` (100) results per run, `maxActiveRuns` (2) runs of one user at a time and `maxRunsPerHour` (30) agent runs of one user per hour (`cds.aemSuite.agent`, see section 10). The hourly count is kept in memory (one backend instance, see the subscription hub); a restart forgets it.
 - **Audit:** every changing action logs `audit` with user, action, names and IDs (logger `aem-agent`; all loggers of the app start with `aem-`) - never payloads or credentials.
@@ -410,7 +414,7 @@ Loads test cases with properties and variables, builds the variable scopes (`loa
 `createRun` → validation (brokers exist and are active, passwords for DIRECT brokers, at least one test case after folder expansion), `summary`, pending rows. `executeRunInBackground` → see section 3. `waitForRun(runId)` exists for tests.
 
 
-**Advanced settings** (`RunOptions` of `runTests` / `runTest`, saved on the `TestRuns` row): `repetitions` (1 - `runs.maxRepetitions`), `delayMs` (0 - `runs.maxDelayMs`), `order` (`ROUND`: the selection N times; `EACH`: every test case N times in a row) and `stopOnFailure`. `createRun` checks them (`normalizeOptions`) and the total (test cases x brokers x repetitions <= `runs.maxResults`), and creates one PENDING `RunResults` row per message with `iteration` and `sequence` (the order within a broker). `executeRun` loads the test cases with `loadRunTestCases` (a few at a time; payloads above 256 KB are not kept but read by `withPayload` when they are sent, so a run of many large test cases does not hold them all). `runBroker` sends a broker's rows in `sequence` order, waits `delayMs` between two messages (`pause`, interrupted when the run is stopped) and - after a failed message with `stopOnFailure`, or when the run was stopped - marks the rest `SKIPPED` (`RunProgress.skip`: counted as done, in `TestRuns.skippedCount`, not as failed; skipped results do not touch `TestCaseStats`). `cancelRun` (service action `cancelRun(runId)`) puts the run into an in-memory set that the loops check, so it only works on the instance that executes the run; allowed for the user who started the run and for administrators. A stopped run ends with status `STOPPED` (outcome STOPPED, or FAILED if a message failed before); `maxActiveRuns` and every "running" filter look at `RUNNING` only, so a stopped run frees its slot like a finished one.
+**Advanced settings** (`RunOptions` of `runTests` / `runTest`, saved on the `TestRuns` row): `repetitions` (1 - `runs.maxRepetitions`), `delayMs` (0 - `runs.maxDelayMs`), `order` (`ROUND`: the selection N times; `EACH`: every test case N times in a row) and `stopOnFailure`. `createRun` checks them (`normalizeOptions`) and the total (test cases x brokers x repetitions <= `runs.maxResults`), and creates one PENDING `RunResults` row per message with `iteration` and `sequence` (the order within a broker). `executeRun` loads the test cases with `loadRunTestCases` (a few at a time; payloads above 256 KB are not kept but read by `withPayload` when they are sent, so a run of many large test cases does not hold them all). `runBroker` sends a broker's rows in `sequence` order, waits `delayMs` between two messages (`pause`, interrupted when the run is stopped) and - after a failed message with `stopOnFailure`, or when the run was stopped - marks the rest `SKIPPED` (`RunProgress.skip`: counted as done, in `TestRuns.skippedCount`, not as failed; skipped results do not touch `TestCaseStats`). `cancelRun` (service action `cancelRun(runId)`) puts the run into an in-memory set that the loops check, so it only works on the instance that executes the run; allowed for the user who started the run and for operators. A stopped run ends with status `STOPPED` (outcome STOPPED, or FAILED if a message failed before); `maxActiveRuns` and every "running" filter look at `RUNNING` only, so a stopped run frees its slot like a finished one.
 
 ### 7.7 `testcases/tree.ts`
 
@@ -448,7 +452,7 @@ In-memory registry of live subscriptions (one session each). Limits (configurabl
 | `runs` | Fiori elements LR/OP | List on `RunResults` (one row per test case × broker, filters for test case, broker, status, started by/at); link columns to the test case, broker and run (`testCaseLink`, `brokerLink`, `runLink` in `TestService.RunResults` are launchpad hashes; they work inside the launchpad - standalone the hash lands in the runs app's own router). `UI.DataFieldWithIntentBasedNavigation` was tried instead (2026-10, e2e): inside the launchpad it opens the Test Cases *list* with every column of the row as a URL parameter instead of the test case page, and standalone (no shell) it renders a button that cannot navigate - so the hash links stay. Run page (`TestRuns`) with totals and its results. |
 | `subscriber` | Freestyle UI5, **TypeScript** | Live subscriptions over WebSocket, message list (batched, max. 500), detail panel, save / save as test case. Besides the controller: `util/SubscriptionSession.ts` (start, stop, heartbeat), `util/MessageBuffer.ts` (buffer, flush, search filter), `util/TopicList.ts` (the topic list of the form, unit-tested in `test/topic-list.test.ts`). |
 | `messages` | Fiori elements | Saved messages, *Create Test Case*. |
-| `brokers`, `variables`, `numberranges` | Fiori elements | Admin apps. |
+| `brokers`, `variables`, `numberranges` | Fiori elements | Configuration apps (role `Configurator`). |
 | `help` | Freestyle UI5 | The user guide from `docs/user-guide.md`, see HelpService in section 6. |
 | `home` | Freestyle UI5 | Start page: figures, the apps of the user's roles, latest runs – see HomeService in section 6. |
 
@@ -487,19 +491,19 @@ Each HTML5 app is deployed on its own, so every app needs the modules it uses un
 
 ## 9. Security
 
-- **Scopes / role templates** (`xs-security.json`): `Admin` (contains `Tester`), `Tester`. Role collections `AEM_Suite_Admin`, `AEM_Suite_Tester`.
-- `AdminService` (brokers, global variables, number ranges) requires `Admin`; `TestService`, `SubscribeService`, `LiveService` and the MCP service `TestAgentService` require `Tester`; `HelpService` and `HomeService` only a login (`authenticated-user`), so everyone sees the guide and the start page.
-- Saved messages: every tester reads them all and can make a test case of any, but deletes only their own (administrators any); nobody changes one. Subscriber setups are private to their user.
+- **Scopes** (`xs-security.json`): `Tester`, `Configurator` (AdminService: brokers, global variables, number ranges, configuration export / import), `Operator` (CleanupService, AuditService, and the extra rights below). **Role templates**: `Tester`; `Configurator` and `Operator` (each with `Tester`); `Admin` (all three scopes - there is no `Admin` scope, the code only checks the three above). Role collections `AEM_Suite_Tester`, `AEM_Suite_Configurator`, `AEM_Suite_Operator`, `AEM_Suite_Admin`.
+- `AdminService` (brokers, global variables, number ranges) requires `Configurator`; `CleanupService` and `AuditService` require `Operator`; `TestService`, `SubscribeService`, `LiveService` and the MCP service `TestAgentService` require `Tester`; `HelpService` and `HomeService` only a login (`authenticated-user`), so everyone sees the guide and the start page.
+- Saved messages: every tester reads them all and can make a test case of any, but deletes only their own (operators any); nobody changes one. Subscriber setups are private to their user.
 - Standalone approuter (`app/router/xs-app.json`): `/mcp/*` and `/.well-known/oauth-*` passed through (the backend checks the bearer token and serves the OAuth discovery), everything else from the HTML5 repo (`html5-apps-repo-rt`, `xsuaa`). The apps' own `xs-app.json` (also used by the Work Zone managed approuter): `odata/*` with CSRF, `ws/*` with websockets enabled, static files no-cache, all routes `xsuaa`.
 - Data visibility: all testers share test cases, runs and saved messages (team workspace); the "my entries" filter is a UI default, not an authorization. Subscriptions can only be stopped by their owner.
 - Broker passwords: see 7.3. Destination credentials stay in the BTP destination service. A password entered for a run or a connection test, and one resolved from a destination, is replaced by `***` if a broker library repeats it in an error text (`masked`, `lib/core/errors.ts`) - so it never reaches `RunResults.errorMessage` or `Brokers.lastConnectionMessage`.
-- **Audit log** (`aem.suite.AuditLog`, `lib/core/audit.ts`, Audit Log app, `AdminService.AuditLog` read-only): an `after('*')` handler on AdminService, TestService, CleanupService, SubscribeService and TestAgentService writes one row per successful CREATE / UPDATE / DELETE of an active entity (drafts are not logged: their activation is the CREATE / UPDATE) and per action that is no function (not: preview, templateHints, heartbeat, draftEdit/Prepare, moveBefore, exports). Stored: user, time, action, entity, key, name, the **names** of the changed fields or a few identifying parameters of an action (lists counted) - never values, payloads or anything named password / credential / secret / token. Written in the request's transaction, so a failed request leaves no entry.
-- **Production brokers** (`Brokers.production`): `createRun` refuses them without `options.confirmProduction` (the run dialog asks every time), the agent never uses them (`canRun` false), and `SubscribeService.start` lets only administrators consume (`QUEUE_CONSUME`) from their queues.
+- **Audit log** (`aem.suite.AuditLog`, `lib/core/audit.ts`, Audit Log app, `AuditService.AuditLog` read-only): an `after('*')` handler on AdminService, TestService, CleanupService, SubscribeService and TestAgentService writes one row per successful CREATE / UPDATE / DELETE of an active entity (drafts are not logged: their activation is the CREATE / UPDATE) and per action that is no function (not: preview, templateHints, heartbeat, draftEdit/Prepare, moveBefore, exports). Stored: user, time, action, entity, key, name, the **names** of the changed fields or a few identifying parameters of an action (lists counted) - never values, payloads or anything named password / credential / secret / token. Written in the request's transaction, so a failed request leaves no entry.
+- **Production brokers** (`Brokers.production`): `createRun` refuses them without `options.confirmProduction` (the run dialog asks every time), the agent never uses them (`canRun` false), and `SubscribeService.start` lets only operators consume (`QUEUE_CONSUME`) from their queues.
 - **Retention** (`lib/cleanup/retention.ts`): cleanup rules with `automatic` (checkbox when saving a rule in the Data Cleanup app) are applied once a day by the server - first 10 minutes after a start - as preview + execute with the previewed counts, logged in `CleanupLogs` as user *automatic cleanup*. One backend instance (mta.yaml), so only one server cleans up.
 - **XSUAA redirect URIs** (`mta.yaml`, `oauth2-configuration.redirect-uris`): the standalone approuter's own route, `~{app-api/app-protocol}://~{app-api/app-uri}/**` (the `app-api` property of module `aem-suite`, so it follows org/space and custom routes of the module), and VS Code's MCP login: `http://127.0.0.1:33418/**` (its loopback server, fixed port, no port wildcard) and `https://vscode.dev/redirect`, `https://insiders.vscode.dev/redirect` (its browser redirect back into the desktop app). Loopback redirects for native apps are the standard of RFC 8252; PKCE protects the code, and the backend's token proxy only redeems codes for these native URIs (section 6, "Connecting a client"). Work Zone does not need an entry: it logs in with its own XSUAA and exchanges the token (destination `aem-suite-auth`). The callback of other local MCP clients, `http://localhost:8765/**`, is only in the extension descriptor `dev.mtaext`: deploy dev/test spaces with `cf deploy mta_archives/aem-suite.mtar -e dev.mtaext` (`npm run deploy:dev`). `test/mta.test.ts` pins the list and keeps wildcards over `${default-domain}`, port wildcards and localhost out of `mta.yaml`.
-- **Role collection names** are fixed (`AEM_Suite_Admin`, `AEM_Suite_Tester` in `xs-security.json`) on purpose: users and Work Zone roles can rely on stable names. Role collection names are unique per subaccount, so **the suite is deployed to one space per subaccount**. A second deployment (another space) in the same subaccount collides with the first one; give each landscape (dev, test, prod) its own subaccount.
+- **Role collection names** are fixed (`AEM_Suite_Admin`, `AEM_Suite_Configurator`, `AEM_Suite_Operator`, `AEM_Suite_Tester` in `xs-security.json`) on purpose: users and Work Zone roles can rely on stable names. Role collection names are unique per subaccount, so **the suite is deployed to one space per subaccount**. A second deployment (another space) in the same subaccount collides with the first one; give each landscape (dev, test, prod) its own subaccount.
 - AI access (MCP): role `Tester`, secrets stay out of the AI channel, see "TestAgentService" in section 6.
-- Local development uses mocked users (`package.json` → `cds.requires.[development].auth`): `admin/admin` (Admin+Tester), `tester/tester` (Tester). The WebSocket is anonymous locally (plugin behaviour with mocked auth); events are isolated by context IDs.
+- Local development uses mocked users (`package.json` → `cds.requires.[development].auth`): `admin/admin` (all roles), `configurator/configurator` (Tester+Configurator), `operator/operator` (Tester+Operator), `tester/tester` (Tester). The WebSocket is anonymous locally (plugin behaviour with mocked auth); events are isolated by context IDs.
 
 - **Monitoring.** `/health` (CAP, no login) is the liveness check of Cloud Foundry (`mta.yaml`). `/health/db` (no login, no data) answers 200 `{"status":"UP"}` when the database answers, else 503 - for an external monitor; it is not the CF health check, so a database outage does not restart the app.
 
@@ -543,7 +547,7 @@ npm install
 npm run watch                 # cds watch (TypeScript, SQLite in memory, demo data from test/data)
 ```
 
-- Launchpad: <http://localhost:4004/launchpad.html> – users `admin/admin`, `tester/tester`.
+- Launchpad: <http://localhost:4004/launchpad.html> – users `admin/admin`, `configurator/configurator`, `operator/operator`, `tester/tester`.
 - **Local broker**: `local/docker-compose.yml` (see [local/README.md](../local/README.md)) → demo broker `local-docker` uses `tcp://localhost:55555`, VPN `aem-local`, user `aem-suite`/`aemsuite`. The VPN, users and queues are provisioned by `local/terragrunt` (`tg.ps1 apply`).
 - `cds watch` does **not** restart on changes in `test/data`; restart manually. Data is in memory and reset on every restart.
 - UI files are served with `Cache-Control: no-store` in development (`srv/server.ts`), so a normal reload shows UI changes.
@@ -632,7 +636,7 @@ After deployment: assign role collections, create destinations for DESTINATION b
 1. Work Zone → *Channel Manager* → refresh the **HTML5 Apps** content provider. The nine apps appear with title, description and the `crossNavigation` intents from their manifests (e.g. `AEMSuiteTestCases-manage`).
 2. *Content Manager* → *Content Explorer* → *HTML5 Apps* → add the apps to *My Content*.
 3. Create a group (e.g. "AEM Test Suite") and a role, assign the apps, add the role to a site, and assign the Work Zone role to users.
-4. Authorization still comes from the app's own roles: the managed approuter exchanges the login token for one of `aem-suite-auth` (destination `aem-suite-auth`), so users also need **AEM_Suite_Admin** / **AEM_Suite_Tester**.
+4. Authorization still comes from the app's own roles: the managed approuter exchanges the login token for one of `aem-suite-auth` (destination `aem-suite-auth`), so users also need one of **AEM_Suite_Admin** / **AEM_Suite_Configurator** / **AEM_Suite_Operator** / **AEM_Suite_Tester**.
 
 The live views (Test Cases run progress, Live Subscriber) use WebSockets through the app's `xs-app.json` (`websockets.enabled`), which the approuter supports for HTML5 repo apps. MCP is not part of Work Zone: AI clients keep using the standalone approuter URL (`/mcp/agent`).
 

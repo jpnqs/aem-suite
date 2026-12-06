@@ -77,7 +77,7 @@ Maintain broker connections (BTP destination or direct), test the connection, an
 
 ### Clean up old data
 
-Runs, run payloads, saved messages and subscriber setups pile up. The **Data Cleanup** app (Admin) deletes them by age and further criteria – **Preview** first shows what would go, **Delete…** asks once more. Every cleanup is logged on the History tab, and selections you need again can be saved as rules.
+Runs, run payloads, saved messages and subscriber setups pile up. The **Data Cleanup** app (Operator) deletes them by age and further criteria – **Preview** first shows what would go, **Delete…** asks once more. Every cleanup is logged on the History tab, and selections you need again can be saved as rules.
 
 ![Data Cleanup](docs/images/cleanup.png)
 
@@ -96,7 +96,7 @@ npm install
 npm run watch
 ```
 
-Open http://localhost:4004/launchpad.html and sign in as `admin` / `admin` (Admin and Tester) or `tester` / `tester`. The demo data comes with a ready-made set of folders, test cases and brokers.
+Open http://localhost:4004/launchpad.html and sign in as `admin` / `admin` (all roles), `configurator` / `configurator`, `operator` / `operator` or `tester` / `tester`. The demo data comes with a ready-made set of folders, test cases and brokers.
 
 To test against a real broker locally, start the Solace container from [local/README.md](local/README.md). No broker is needed to explore the apps.
 
@@ -117,16 +117,16 @@ The suite offers an MCP endpoint (`/mcp/agent`). Connect GitHub Copilot, Claude 
 | I want to … | Chapter |
 |---|---|
 | get access, know the apps and the terms | [1. Getting started](docs/user-guide.md#1-getting-started) |
-| add a broker (direct or from a BTP destination) | [2. Set up brokers](docs/user-guide.md#2-set-up-brokers-admin) · [Brokers from a BTP destination](docs/user-guide.md#brokers-from-a-btp-destination) |
-| define values for all test cases | [3. Global variables](docs/user-guide.md#3-global-variables-admin) |
+| add a broker (direct or from a BTP destination) | [2. Set up brokers](docs/user-guide.md#2-set-up-brokers-configurator) · [Brokers from a BTP destination](docs/user-guide.md#brokers-from-a-btp-destination) |
+| define values for all test cases | [3. Global variables](docs/user-guide.md#3-global-variables-configurator) |
 | organize, copy, export and import test cases | [4. Organize test cases in folders](docs/user-guide.md#4-organize-test-cases-in-folders) |
 | create or change a test case | [5. Create and edit a test case](docs/user-guide.md#5-create-and-edit-a-test-case) |
 | run tests, repeat and pace them | [6. Run tests](docs/user-guide.md#6-run-tests) · [Advanced settings](docs/user-guide.md#advanced-settings) |
 | understand results | [What do the results mean?](docs/user-guide.md#what-do-the-results-mean) · [7. Check results](docs/user-guide.md#7-check-results) |
 | watch topics and queues live | [8. Live Subscriber](docs/user-guide.md#8-watch-messages-live-live-subscriber) · [9. Saved messages](docs/user-guide.md#9-saved-messages) |
-| use variables, SAP-like numbers and test data | [10. Variables and templates](docs/user-guide.md#10-variables-and-templates) · [Number ranges](docs/user-guide.md#number-ranges-admin) · [faker](docs/user-guide.md#test-data-with-faker) |
+| use variables, SAP-like numbers and test data | [10. Variables and templates](docs/user-guide.md#10-variables-and-templates) · [Number ranges](docs/user-guide.md#number-ranges-configurator) · [faker](docs/user-guide.md#test-data-with-faker) |
 | let an AI assistant plan and run tests | [11. Use an AI assistant](docs/user-guide.md#11-use-an-ai-assistant-mcp) |
-| delete old runs and messages | [12. Clean up old data](docs/user-guide.md#12-clean-up-old-data-admin) |
+| delete old runs and messages | [12. Clean up old data](docs/user-guide.md#12-clean-up-old-data-operator) |
 | fix an error message | [14. Tips and troubleshooting](docs/user-guide.md#14-tips-and-troubleshooting) |
 
 ## Technology
@@ -148,7 +148,7 @@ npm run docs:screenshots
 ## Architecture
 
 ```
-Browser ── approuter (XSUAA, websockets) ──┬─ /odata/v4/{admin,test,subscribe,help,home}  OData V4
+Browser ── approuter (XSUAA, websockets) ──┬─ /odata/v4/{admin,audit,cleanup,test,subscribe,help,home}  OData V4
                                            ├─ /mcp/agent                        MCP for AI assistants (OAuth login via XSUAA)
                                            └─ /ws/live                          WebSocket (run progress, live messages)
 CAP srv (TypeScript)
@@ -166,7 +166,8 @@ HANA Cloud · Destination service · XSUAA
 | `runs` | Fiori elements LR/OP | Tester |
 | `subscriber` | Freestyle UI5 in TypeScript | Tester |
 | `messages` | Fiori elements, saved messages | Tester |
-| `brokers`, `variables`, `numberranges` | Fiori elements | Admin |
+| `brokers`, `variables`, `numberranges` | Fiori elements | Configurator |
+| `cleanup`, `auditlog` | Freestyle UI5 / Fiori elements | Operator |
 | `help` | Freestyle UI5 | Everyone: the user guide, rendered from `docs/user-guide.md` |
 | `home` | Freestyle UI5 | Everyone: start page with figures, the apps of your roles and the latest runs |
 
@@ -218,7 +219,7 @@ npm install
 npm run watch          # cds watch with TypeScript, SQLite in memory
 ```
 
-Open http://localhost:4004/launchpad.html (redirects to `/comaemsuitelaunchpad/index.html`) and log in as `admin`/`admin` (Admin + Tester) or `tester`/`tester`.
+Open http://localhost:4004/launchpad.html (redirects to `/comaemsuitelaunchpad/index.html`) and log in as `admin`/`admin` (all roles), `configurator`/`configurator`, `operator`/`operator` or `tester`/`tester`.
 
 **Local demo setup** (`test/data/`, loaded by `cds watch` only, never deployed):
 

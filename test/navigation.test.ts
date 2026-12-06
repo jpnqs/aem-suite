@@ -50,16 +50,16 @@ const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
 describe('Navigation.toApp in a new tab', () => {
   it('in the suite\'s own launchpad: this page with the hash', async () => {
     const win = browser('https://suite.example/comaemsuitelaunchpad/index.html#AEMSuiteBrokers-manage')
-    load(win).toApp({ app: 'help', path: '2-set-up-brokers-admin', newTab: true })
+    load(win).toApp({ app: 'help', path: '2-set-up-brokers-configurator', newTab: true })
     await flush()
-    expect(win.opened[0].href).toBe('https://suite.example/comaemsuitelaunchpad/index.html#AEMSuiteHelp-display&/2-set-up-brokers-admin')
+    expect(win.opened[0].href).toBe('https://suite.example/comaemsuitelaunchpad/index.html#AEMSuiteHelp-display&/2-set-up-brokers-configurator')
   })
 
   it('in a Work Zone iframe: the site page around the app', async () => {
     const site = { location: { href: 'https://acme.launchpad.cfapps.eu10.hana.ondemand.com/site/aem#AEMSuiteBrokers-manage' } }
     const win = browser('https://acme.launchpad.cfapps.eu10.hana.ondemand.com/aemsuite.comaemsuitebrokers-1.0.0/index.html', site)
-    load(win).toApp({ app: 'help', path: '2-set-up-brokers-admin', newTab: true })
+    load(win).toApp({ app: 'help', path: '2-set-up-brokers-configurator', newTab: true })
     await flush()
-    expect(win.opened[0].href).toBe('https://acme.launchpad.cfapps.eu10.hana.ondemand.com/site/aem#AEMSuiteHelp-display&/2-set-up-brokers-admin')
+    expect(win.opened[0].href).toBe('https://acme.launchpad.cfapps.eu10.hana.ondemand.com/site/aem#AEMSuiteHelp-display&/2-set-up-brokers-configurator')
   })
 })
