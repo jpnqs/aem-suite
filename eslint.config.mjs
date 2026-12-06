@@ -47,7 +47,7 @@ export default defineConfig(
     rules: { 'no-restricted-syntax': noFocusedTests }
   },
   {
-    files: ['scripts/**/*.js', '*.config.{js,ts,mjs}', 'test/**/*.js'],
+    files: ['scripts/**/*.js', 'scripts/cutover/**/*.ts', '*.config.{js,ts,mjs}', 'test/**/*.js'],
     languageOptions: { globals: { ...globals.node } },
     rules: { 'no-console': 'off' }
   }

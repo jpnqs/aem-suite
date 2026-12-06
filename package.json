@@ -43,6 +43,7 @@
     "cds-plugin-ui5": "^0.17.4",
     "eslint": "^9.39.5",
     "globals": "^16.5.0",
+    "hdb": "^2.30.1",
     "jest": "^30.5.2",
     "mbt": "^1.2.49",
     "ts-jest": "^29.4.14",
@@ -76,7 +77,12 @@
     "build": "mbt build --mtar aem-suite.mtar",
     "deploy": "cf deploy mta_archives/aem-suite.mtar",
     "deploy:dev": "cf deploy mta_archives/aem-suite.mtar -e dev.mtaext",
-    "set-version": "node scripts/set-version.js"
+    "set-version": "node scripts/set-version.js",
+    "cutover:export": "tsx scripts/cutover/hana-export.ts",
+    "cutover:import": "tsx scripts/cutover/hana-import.ts",
+    "cutover:import:dry": "tsx scripts/cutover/hana-import.ts --dry-run",
+    "cutover:import:replace": "tsx scripts/cutover/hana-import.ts --truncate",
+    "cutover:clean": "node -e \"require('fs').rmSync('cutover-data',{recursive:true,force:true})\""
   },
   "imports": {
     "#cds-models/*": "./@cds-models/*/index.js"
