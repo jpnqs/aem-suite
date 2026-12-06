@@ -45,7 +45,7 @@ State of branch `chore/maintenance-review` after working through sections 2–7 
 | B24 | Fixed | 5cca662 | `@assert.unique` on NumberRanges.name |
 | B25 | Fixed | 72b3ddf, 1f416fa | titles and tooltips on db/schema.cds |
 | B26 | Fixed | e2e4986 | progress emits throttled (250 ms + final), copy inserts one per level, renumbering skips unchanged rows. The per-result UPDATE stays one per row (the B1 failure handling relies on it) |
-| B27 | Open – decision needed | – | ⚖ not changed |
+| B27 | Fixed | – | the wsContext action of LiveService checks the owner (an Operator may enter any) |
 | U1 | Fixed | 32819a0 | `app/router/resources/` deleted |
 | U2 | Fixed | 4eba3ea | `heartbeat(subscriptionId)` action; `activeSubscriptions` read-only |
 | U3 | Fixed | b88f001 | early return when only drafts are selected |

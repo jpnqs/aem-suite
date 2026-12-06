@@ -2,12 +2,16 @@
  * Websocket channel (ws[s]://<host>/ws/live) for server push.
  * Clients enter a context (subscriptionId or runId) via
  *   {"event":"wsContext","data":{"context":"<id>"}}
- * and only receive events of that context.
+ * and only receive events of that context - the wsContext action below checks that the run or subscription is
+ * theirs (an Operator may enter any).
  */
 @protocol: 'ws'
 @path    : 'live'
 @requires: 'Tester'
 service LiveService {
+
+  /** Called by the websocket plugin after it entered the context(s); rejects (and exits them) when they are not the user's. */
+  action wsContext(context : String, contexts : array of String, exit : Boolean, reset : Boolean);
 
   /** A message received by a live subscription. */
   event message {

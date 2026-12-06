@@ -1,5 +1,5 @@
 # The quality gate of the repository: typecheck, lint and Jest (npm run verify), then the
-# Playwright e2e tests against the CAP dev server with the demo data (no broker needed).
+# Playwright e2e tests against the CAP dev server with the demo data (no broker needed), then the MTA archive build.
 name: CI
 
 on:
@@ -55,6 +55,18 @@ jobs:
         run: npm run e2e
         env:
           CI: true
+
+      # The deployable archive: a broken cds build, UI build or mta.yaml shows up here, not at deploy time
+      - name: Build the MTA archive
+        run: npm run build
+
+      - name: Upload the MTA archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: aem-suite-mtar
+          path: mta_archives/aem-suite.mtar
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Upload the Playwright report
         if: failure()
