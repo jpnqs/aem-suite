@@ -1,4 +1,6 @@
-# AEM Test Suite
+<p align="center">
+  <img src="docs/images/brand/banner.svg" alt="AEM Test Suite – test your SAP Advanced Event Mesh brokers without writing code" width="100%">
+</p>
 
 [![CI](https://github.com/jpnqs/aem-suite/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/jpnqs/aem-suite/actions/workflows/ci.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fjpnqs%2Faem-suite%2Fbadges%2Fcoverage.json)](https://github.com/jpnqs/aem-suite/actions/workflows/ci.yml)
